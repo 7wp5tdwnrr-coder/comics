@@ -1,6 +1,6 @@
 import 'package:comics/copy_manga/copy_manga_api.dart';
 import 'package:comics/copy_manga/copy_manga_dto.dart';
-import 'package:comics/features/comic/presentation/comic_detail_page.dart';
+import 'package:comics/features/comic/presentation/comic_list_detail_page.dart';
 import 'package:comics/features/comic/presentation/comic_author_names.dart';
 import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
 import 'package:comics/features/ranking/presentation/comic_ranking_period.dart';
@@ -64,7 +64,7 @@ class ComicRankingNotifier
   }
 }
 
-class ComicRankingPage extends HookConsumerWidget {
+class ComicRankingPage extends ComicListDetailPage {
   const ComicRankingPage({
     required this.onPeriodChanged,
     this.initialPeriod = ComicRankingPeriod.day,
@@ -77,7 +77,11 @@ class ComicRankingPage extends HookConsumerWidget {
   final ValueChanged<ComicRankingPeriod> onPeriodChanged;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget buildList(
+    BuildContext context,
+    WidgetRef ref,
+    ValueChanged<ComicSelection> select,
+  ) {
     final audience = useState(ComicRankingAudience.male);
     final period = initialPeriod;
     final provider = rankingProvider((
@@ -181,15 +185,11 @@ class ComicRankingPage extends HookConsumerWidget {
                       author: comicAuthorNames(authors: comic.authors),
                       badge: '#${item.sort}',
                       onTap: (heroTag) {
-                        Navigator.of(context).push(
-                          CupertinoPageRoute(
-                            builder: (routeContext) => ComicDetailPage(
-                              heroTag: heroTag,
-                              comicId: comic.pathWord,
-                              cover: comic.cover,
-                            ),
-                          ),
-                        );
+                        select((
+                          heroTag: heroTag,
+                          comicId: comic.pathWord,
+                          cover: comic.cover,
+                        ));
                       },
                     );
                   },

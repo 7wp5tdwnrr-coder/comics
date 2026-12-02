@@ -1,6 +1,6 @@
 import 'package:comics/copy_manga/copy_manga_api.dart';
 import 'package:comics/copy_manga/copy_manga_dto.dart';
-import 'package:comics/features/comic/presentation/comic_detail_page.dart';
+import 'package:comics/features/comic/presentation/comic_list_detail_page.dart';
 import 'package:comics/features/comic/presentation/comic_author_names.dart';
 import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
 import 'package:comics/shared/presentation/hooks/glass_large_title_hook.dart';
@@ -78,7 +78,7 @@ class ComicCatalogNotifier extends AsyncNotifier<PagePagingData<ComicDto>>
   }
 }
 
-class ComicCatalogPage extends HookConsumerWidget {
+class ComicCatalogPage extends ComicListDetailPage {
   const ComicCatalogPage({
     required this.title,
     this.initialScope = ComicCatalogScope.all,
@@ -97,7 +97,11 @@ class ComicCatalogPage extends HookConsumerWidget {
   final String? author;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget buildList(
+    BuildContext context,
+    WidgetRef ref,
+    ValueChanged<ComicSelection> select,
+  ) {
     final scope = useState(initialScope);
     final ordering = useState(initialOrdering);
     final titleController = useGlassLargeTitleController();
@@ -214,15 +218,11 @@ class ComicCatalogPage extends HookConsumerWidget {
                       name: comic.name,
                       author: comicAuthorNames(authors: comic.authors),
                       onTap: (heroTag) {
-                        Navigator.of(context).push(
-                          CupertinoPageRoute(
-                            builder: (routeContext) => ComicDetailPage(
-                              heroTag: heroTag,
-                              comicId: comic.pathWord,
-                              cover: comic.cover,
-                            ),
-                          ),
-                        );
+                        select((
+                          heroTag: heroTag,
+                          comicId: comic.pathWord,
+                          cover: comic.cover,
+                        ));
                       },
                     );
                   },

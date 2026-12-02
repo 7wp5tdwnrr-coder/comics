@@ -1,6 +1,6 @@
 import 'package:comics/copy_manga/copy_manga.dart';
 import 'package:comics/features/comic/presentation/comic_author_names.dart';
-import 'package:comics/features/comic/presentation/comic_detail_page.dart';
+import 'package:comics/features/comic/presentation/comic_list_detail_page.dart';
 import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
 import 'package:comics/shared/presentation/hooks/glass_large_title_hook.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
@@ -36,11 +36,15 @@ class NewReleaseNotifier extends AsyncNotifier<PagePagingData<HomeUpdateDto>>
   }
 }
 
-class NewReleasePage extends HookConsumerWidget {
+class NewReleasePage extends ComicListDetailPage {
   const NewReleasePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget buildList(
+    BuildContext context,
+    WidgetRef ref,
+    ValueChanged<ComicSelection> select,
+  ) {
     final titleController = useGlassLargeTitleController();
 
     return GlassScaffold(
@@ -116,15 +120,11 @@ class NewReleasePage extends HookConsumerWidget {
                       badge: entry.name.isEmpty ? null : entry.name,
                       onTap: (heroTag) {
                         if (comic.pathWord.isEmpty) return;
-                        Navigator.of(context).push(
-                          CupertinoPageRoute(
-                            builder: (routeContext) => ComicDetailPage(
-                              heroTag: heroTag,
-                              comicId: comic.pathWord,
-                              cover: comic.cover,
-                            ),
-                          ),
-                        );
+                        select((
+                          heroTag: heroTag,
+                          comicId: comic.pathWord,
+                          cover: comic.cover,
+                        ));
                       },
                     );
                   },

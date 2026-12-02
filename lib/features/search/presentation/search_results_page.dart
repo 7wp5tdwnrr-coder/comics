@@ -1,6 +1,6 @@
 import 'package:comics/copy_manga/copy_manga_api.dart';
 import 'package:comics/copy_manga/copy_manga_dto.dart';
-import 'package:comics/features/comic/presentation/comic_detail_page.dart';
+import 'package:comics/features/comic/presentation/comic_list_detail_page.dart';
 import 'package:comics/features/comic/presentation/comic_author_names.dart';
 import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
 import 'package:comics/shared/presentation/hooks/glass_large_title_hook.dart';
@@ -62,13 +62,17 @@ class ComicSearchResultsNotifier extends AsyncNotifier<PagePagingData<ComicDto>>
   }
 }
 
-class SearchResultsPage extends HookConsumerWidget {
+class SearchResultsPage extends ComicListDetailPage {
   const SearchResultsPage({required this.query, super.key});
 
   final String query;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget buildList(
+    BuildContext context,
+    WidgetRef ref,
+    ValueChanged<ComicSelection> select,
+  ) {
     final queryType = useState(ComicSearchField.all);
     final titleController = useGlassLargeTitleController();
     final provider = comicSearchResultsProvider((
@@ -163,15 +167,11 @@ class SearchResultsPage extends HookConsumerWidget {
                       name: comic.name,
                       author: comicAuthorNames(authors: comic.authors),
                       onTap: (heroTag) {
-                        Navigator.of(context).push(
-                          CupertinoPageRoute(
-                            builder: (routeContext) => ComicDetailPage(
-                              heroTag: heroTag,
-                              comicId: comic.pathWord,
-                              cover: comic.cover,
-                            ),
-                          ),
-                        );
+                        select((
+                          heroTag: heroTag,
+                          comicId: comic.pathWord,
+                          cover: comic.cover,
+                        ));
                       },
                     );
                   },

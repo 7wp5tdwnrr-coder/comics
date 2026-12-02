@@ -1,4 +1,4 @@
-import 'package:comics/features/comic/presentation/comic_detail_page.dart';
+import 'package:comics/features/comic/presentation/comic_list_detail_page.dart';
 import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
 import 'package:comics/features/library/data/library_database.dart';
 import 'package:comics/shared/presentation/hooks/glass_large_title_hook.dart';
@@ -13,11 +13,15 @@ final favoriteComicsProvider = StreamProvider((ref) {
   return ref.watch(libraryDatabaseProvider).watchFavoriteComics();
 });
 
-class ComicLibraryPage extends HookConsumerWidget {
+class ComicLibraryPage extends ComicListDetailPage {
   const ComicLibraryPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget buildList(
+    BuildContext context,
+    WidgetRef ref,
+    ValueChanged<ComicSelection> select,
+  ) {
     final titleController = useGlassLargeTitleController();
     return GlassScaffold(
       edgeToEdge: true,
@@ -95,15 +99,11 @@ class ComicLibraryPage extends HookConsumerWidget {
                           name: item.comic.name,
                           author: item.comic.author,
                           onTap: (heroTag) {
-                            Navigator.of(context).push(
-                              CupertinoPageRoute(
-                                builder: (_) => ComicDetailPage(
-                                  heroTag: heroTag,
-                                  comicId: item.comic.pathWord,
-                                  cover: item.comic.cover,
-                                ),
-                              ),
-                            );
+                            select((
+                              heroTag: heroTag,
+                              comicId: item.comic.pathWord,
+                              cover: item.comic.cover,
+                            ));
                           },
                         );
                       },
