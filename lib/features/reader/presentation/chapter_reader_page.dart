@@ -278,6 +278,7 @@ class ChapterReaderPage extends HookConsumerWidget {
                   child: Align(
                     alignment: Alignment.topCenter,
                     child: GlassAppBar(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                       title: Builder(
                         builder: (themedContext) => Text(
                           '$comicName · $groupName · $chapterName',

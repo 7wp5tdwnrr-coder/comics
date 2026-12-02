@@ -8,6 +8,7 @@ import 'package:duo_kit/testing.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -293,6 +294,18 @@ void main() {
       expect(rightRect.left, 495.5);
       expect(rightRect.right, pose.value.data.size.width);
       expect(find.text('1 / 5'), findsOneWidget);
+      Rect buttonBounds(IconData icon) => tester.getRect(
+        find.ancestor(
+          of: find.byIcon(icon),
+          matching: find.byType(GlassIconButton),
+        ),
+      );
+      final back = buttonBounds(CupertinoIcons.chevron_back);
+      final settings = buttonBounds(CupertinoIcons.slider_horizontal_3);
+      expect(back.left, greaterThanOrEqualTo((reverse ? 495.5 : 0) + 16));
+      expect(settings.right, lessThanOrEqualTo((reverse ? 867 : 455.5) - 16));
+      expect(back.top, greaterThanOrEqualTo(12));
+      expect(settings.top, greaterThanOrEqualTo(12));
       final settingsRect = tester.getRect(
         find.byIcon(CupertinoIcons.slider_horizontal_3),
       );
