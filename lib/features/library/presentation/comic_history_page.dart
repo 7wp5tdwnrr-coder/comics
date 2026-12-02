@@ -88,8 +88,8 @@ class ComicHistoryPage extends HookConsumerWidget {
                     sliver: SliverGrid.builder(
                       itemCount: comics.length,
                       gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 230,
                             childAspectRatio: 328 / 422.0,
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 12,

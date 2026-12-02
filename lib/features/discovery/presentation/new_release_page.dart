@@ -95,8 +95,8 @@ class NewReleasePage extends HookConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
                 sliver: SliverGrid.builder(
                   itemCount: widgetCount,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 230,
                     crossAxisSpacing: 14,
                     mainAxisSpacing: 20,
                     childAspectRatio: .61,
