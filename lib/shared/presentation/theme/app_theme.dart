@@ -1,6 +1,9 @@
 import 'package:flutter/cupertino.dart';
 
 abstract final class AppTheme {
+  static const coverCaption = Color(0xD12A231F);
+  static const coverTitle = Color(0xFFFFFAF3);
+  static const coverAuthor = Color(0xFFE9DCD0);
   static const paper = CupertinoDynamicColor.withBrightness(
     color: Color(0xFFFAF6EE),
     darkColor: Color(0xFF201C19),

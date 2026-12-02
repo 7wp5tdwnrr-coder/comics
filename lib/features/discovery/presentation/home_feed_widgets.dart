@@ -467,9 +467,12 @@ class ComicCoverCard extends HookWidget {
                 left: 4,
                 right: 4,
                 bottom: 4,
-                child: GlassContainer(
-                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
-                  shape: const LiquidRoundedSuperellipse(borderRadius: 26),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppTheme.coverCaption,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -479,7 +482,7 @@ class ComicCoverCard extends HookWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color.fromARGB(255, 255, 255, 255),
+                          color: AppTheme.coverTitle,
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                         ),
@@ -489,7 +492,7 @@ class ComicCoverCard extends HookWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color.fromARGB(153, 235, 235, 245),
+                          color: AppTheme.coverAuthor,
                           fontSize: 11,
                         ),
                       ),
