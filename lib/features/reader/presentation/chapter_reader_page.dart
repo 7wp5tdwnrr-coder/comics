@@ -53,6 +53,8 @@ class ChapterReaderPage extends HookConsumerWidget {
     final chapter = ref.watch(
       chapterReaderProvider((comicId: comicId, chapterId: chapterId)),
     );
+    final chapterImages =
+        useRef<({ChapterContentDto chapter, List<String> urls})?>(null);
     final settings = ref.watch(readerSettingsProvider);
     final background = settings.background;
     final geometry = FoldGeometry.of(context);
@@ -141,7 +143,16 @@ class ChapterReaderPage extends HookConsumerWidget {
                   ],
                 ),
                 data: (data) {
-                  final images = chapterImageUrls(chapter: data.chapter);
+                  var cached = chapterImages.value;
+                  if (cached == null ||
+                      !identical(cached.chapter, data.chapter)) {
+                    cached = (
+                      chapter: data.chapter,
+                      urls: chapterImageUrls(chapter: data.chapter),
+                    );
+                    chapterImages.value = cached;
+                  }
+                  final images = cached.urls;
                   if (images.isEmpty) {
                     return const CustomScrollView(
                       slivers: [
