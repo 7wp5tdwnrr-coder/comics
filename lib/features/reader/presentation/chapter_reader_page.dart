@@ -410,7 +410,8 @@ class ContinuousReader extends HookWidget {
                       : current,
                 ) ??
             visible.first;
-        final imageExtent = position.itemTrailingEdge - position.itemLeadingEdge;
+        final imageExtent =
+            position.itemTrailingEdge - position.itemLeadingEdge;
         if (pendingFraction.value > 0) {
           if (position.index != lastReportedPage.value || imageExtent <= 0) {
             return;

@@ -16,15 +16,11 @@ import 'package:palette_generator/palette_generator.dart';
 import 'comic_chapter_list_page.dart';
 import 'comic_author_names.dart';
 
-final comicInfoProvider = FutureProvider
-    .family<ComicInfoResultDto, String>(
-      (ref, comicId) => ref.watch(comicsApiProvider).comicInfo(comicId: comicId),
-    );
+final comicInfoProvider = FutureProvider.family<ComicInfoResultDto, String>(
+  (ref, comicId) => ref.watch(comicsApiProvider).comicInfo(comicId: comicId),
+);
 
-final comicLibraryItemProvider = StreamProvider.family((
-  ref,
-  String pathWord,
-) {
+final comicLibraryItemProvider = StreamProvider.family((ref, String pathWord) {
   return ref.watch(libraryDatabaseProvider).watchComic(pathWord: pathWord);
 });
 
