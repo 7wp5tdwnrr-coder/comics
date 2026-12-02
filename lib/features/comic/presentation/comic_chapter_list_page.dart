@@ -80,6 +80,7 @@ class ComicChapterListNotifier extends AsyncNotifier<PagePagingData<ChapterDto>>
 class ComicChapterListPage extends HookConsumerWidget {
   const ComicChapterListPage({
     required this.comicId,
+    required this.hasStripTheme,
     required this.comicName,
     required this.comicCover,
     required this.comicAuthor,
@@ -89,6 +90,7 @@ class ComicChapterListPage extends HookConsumerWidget {
   });
 
   final String comicId;
+  final bool hasStripTheme;
   final String comicName;
   final String comicCover;
   final String comicAuthor;
@@ -147,6 +149,7 @@ class ComicChapterListPage extends HookConsumerWidget {
                 CupertinoPageRoute(
                   builder: (_) => ChapterReaderPage(
                     comicId: comicId,
+                    hasStripTheme: hasStripTheme,
                     comicName: comicName,
                     comicCover: comicCover,
                     comicAuthor: comicAuthor,
@@ -231,6 +234,7 @@ class ComicChapterListPage extends HookConsumerWidget {
                               CupertinoPageRoute(
                                 builder: (_) => ChapterReaderPage(
                                   comicId: comicId,
+                                  hasStripTheme: hasStripTheme,
                                   comicName: comicName,
                                   comicCover: comicCover,
                                   comicAuthor: comicAuthor,

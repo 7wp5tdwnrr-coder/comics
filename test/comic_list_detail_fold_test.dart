@@ -1,4 +1,5 @@
 import 'package:comics/copy_manga/copy_manga.dart';
+import 'package:comics/features/comic/presentation/comic_chapter_list_page.dart';
 import 'package:comics/features/comic/presentation/comic_detail_page.dart';
 import 'package:comics/features/comic/presentation/comic_list_detail_page.dart';
 import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
@@ -13,6 +14,25 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'reader_fold_test.dart' show ProgressStore;
+
+class ChapterListApi extends Fake implements CopyMangaApi {
+  @override
+  Future<ChapterListResultDto> chapters({
+    required String comicId,
+    required String groupId,
+    required int limit,
+    required int offset,
+    bool inMainland = false,
+    String requestId = '',
+    int platform = 3,
+  }) async {
+    expect((comicId, groupId), ('one', 'main'));
+    return const ChapterListResultDto(
+      total: 1,
+      list: [ChapterDto(uuid: 'first', name: '第一章')],
+    );
+  }
+}
 
 void main() {
   for (final brightness in Brightness.values) {
@@ -31,6 +51,15 @@ void main() {
         );
         SharedPreferences.setMockInitialValues({});
         final preferences = await SharedPreferences.getInstance();
+        const group = (comicPathWord: 'one', groupPathWord: 'main');
+        final progress = ComicReadingProgress(
+          chapterId: 'first',
+          chapterName: '第一章',
+          groupName: '正篇',
+          groupPathWord: 'main',
+          pageIndex: 1,
+          updatedAt: DateTime(2026),
+        );
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = data.size;
         addTearDown(tester.view.reset);
@@ -39,6 +68,13 @@ void main() {
             overrides: [
               sharedPreferencesProvider.overrideWithValue(preferences),
               libraryDatabaseProvider.overrideWithValue(ProgressStore()),
+              comicsApiProvider.overrideWithValue(ChapterListApi()),
+              comicGroupProgressProvider(group).overrideWith(
+                (ref) => Stream.value(progress),
+              ),
+              comicChapterProgressesProvider(group).overrideWith(
+                (ref) => Stream.value({}),
+              ),
               chapterReaderProvider((
                 comicId: 'one',
                 chapterId: 'first',
@@ -48,6 +84,9 @@ void main() {
                     contents: [
                       ChapterImageDto(url: 'https://example.invalid/1'),
                       ChapterImageDto(url: 'https://example.invalid/2'),
+                      ChapterImageDto(url: 'https://example.invalid/3'),
+                      ChapterImageDto(url: 'https://example.invalid/4'),
+                      ChapterImageDto(url: 'https://example.invalid/5'),
                     ],
                   ),
                 ),
@@ -58,28 +97,29 @@ void main() {
                 ]),
               ),
               comicInfoProvider(book.pathWord).overrideWith(
-                (ref) async => const ComicInfoResultDto(
+                (ref) async => ComicInfoResultDto(
                   comic: ComicInfoDto(
                     pathWord: 'one',
                     name: '山海',
                     brief: '山海简介',
+                    themes: brightness == Brightness.light
+                        ? const [NamedPathDto(name: '條漫')]
+                        : const [NamedPathDto(pathWord: 'tiaoman')],
                   ),
+                  groups: const {
+                    'main': ChapterGroupDto(
+                      name: '正篇',
+                      pathWord: 'main',
+                      count: 1,
+                    ),
+                  },
                 ),
               ),
               comicLibraryItemProvider(
                 book.pathWord,
               ).overrideWith((ref) => Stream.value(null)),
               comicLatestProgressProvider(book.pathWord).overrideWith(
-                (ref) => Stream.value(
-                  ComicReadingProgress(
-                    chapterId: 'first',
-                    chapterName: '第一章',
-                    groupName: '正篇',
-                    groupPathWord: 'main',
-                    pageIndex: 1,
-                    updatedAt: DateTime(2026),
-                  ),
-                ),
+                (ref) => Stream.value(progress),
               ),
               comicDetailToolbarIconColorProvider(
                 book.cover,
@@ -114,11 +154,31 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         await tester.pump();
         expect(tester.getSize(find.byType(ChapterReaderPage)), data.size);
-        expect(find.text('2 / 2'), findsOneWidget);
+        expect(find.byType(ContinuousReader), findsOneWidget);
+        expect(find.text('2 / 5'), findsOneWidget);
         await tester.binding.handlePopRoute();
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         expect(find.text('山海简介'), findsOneWidget);
+        await Scrollable.ensureVisible(
+          tester.element(find.text('正篇')),
+          alignment: 0.5,
+        );
+        await tester.pump();
+        await tester.tap(find.text('正篇'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        for (final entry in ['第一章', '继续本分组上次阅读']) {
+          await tester.tap(find.text(entry));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.byType(ContinuousReader), findsOneWidget);
+          expect(find.text(entry == '第一章' ? '1 / 5' : '2 / 5'), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+        }
       },
     );
   }

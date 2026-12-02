@@ -47,6 +47,12 @@ final comicDetailToolbarIconColorProvider = FutureProvider.family((
   return palette.dominantColor?.bodyTextColor.withAlpha(255);
 });
 
+bool hasStripTheme({required ComicInfoDto comic}) => comic.themes.any(
+  (theme) =>
+      const {'条漫', '條漫', 'webtoon'}.contains(theme.name.trim().toLowerCase()) ||
+      const {'tiaoman', 'webtoon'}.contains(theme.pathWord.trim().toLowerCase()),
+);
+
 class ComicDetailPage extends HookConsumerWidget {
   const ComicDetailPage({
     required this.comicId,
@@ -151,6 +157,7 @@ class ComicDetailPage extends HookConsumerWidget {
                     CupertinoPageRoute(
                       builder: (_) => ChapterReaderPage(
                         comicId: detail.comic.pathWord,
+                        hasStripTheme: hasStripTheme(comic: detail.comic),
                         comicName: detail.comic.name,
                         comicCover: detail.comic.cover,
                         comicAuthor: comicAuthorNames(
@@ -356,6 +363,9 @@ class ComicDetailPage extends HookConsumerWidget {
                                       CupertinoPageRoute(
                                         builder: (_) => ComicChapterListPage(
                                           comicId: comicId,
+                                          hasStripTheme: hasStripTheme(
+                                            comic: comic,
+                                          ),
                                           comicName: comic.name,
                                           comicCover: comic.cover,
                                           comicAuthor: comicAuthorNames(
