@@ -6,6 +6,7 @@ import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
 import 'package:comics/features/library/data/library_database.dart';
 import 'package:comics/features/reader/presentation/reader_settings_page.dart';
 import 'package:comics/shared/presentation/widgets/cached_image_feedback.dart';
+import 'package:duo_kit/duo_kit.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -152,27 +153,30 @@ class ChapterReaderPage extends HookConsumerWidget {
                   return Stack(
                     children: [
                       Positioned.fill(
-                        child: switch (settings.mode) {
-                          ReaderMode.continuous => ContinuousReader(
-                            images: images,
-                            initialPageIndex: restoredPageIndex,
-                            onPageChanged: onPageChanged,
-                            onToggleControls: toggleControls,
-                          ),
-                          ReaderMode.paged => PagedReader(
-                            images: images,
-                            initialPageIndex: restoredPageIndex,
-                            onPageChanged: onPageChanged,
-                            onToggleControls: toggleControls,
-                          ),
-                          ReaderMode.manga => PagedReader(
-                            images: images,
-                            initialPageIndex: restoredPageIndex,
-                            onPageChanged: onPageChanged,
-                            onToggleControls: toggleControls,
-                            reverse: true,
-                          ),
-                        },
+                        child: DisplayFeatureSubScreen(
+                          anchorPoint: FoldAnchor.content.resolvePoint(context),
+                          child: switch (settings.mode) {
+                            ReaderMode.continuous => ContinuousReader(
+                              images: images,
+                              initialPageIndex: restoredPageIndex,
+                              onPageChanged: onPageChanged,
+                              onToggleControls: toggleControls,
+                            ),
+                            ReaderMode.paged => PagedReader(
+                              images: images,
+                              initialPageIndex: restoredPageIndex,
+                              onPageChanged: onPageChanged,
+                              onToggleControls: toggleControls,
+                            ),
+                            ReaderMode.manga => PagedReader(
+                              images: images,
+                              initialPageIndex: restoredPageIndex,
+                              onPageChanged: onPageChanged,
+                              onToggleControls: toggleControls,
+                              reverse: true,
+                            ),
+                          },
+                        ),
                       ),
                       PositionedDirectional(
                         end: 12,

@@ -23,6 +23,7 @@ class MainNavigationPage extends HookConsumerWidget {
     final rankingScrollResetToken = useState(0);
     final searchController = useTextEditingController();
     final searchTitleController = useGlassLargeTitleController();
+    final usesSideBar = GlassVerticalBar.maybeOf(context) != null;
     return Stack(
       children: [
         switch (selectedIndex.value) {
@@ -61,11 +62,15 @@ class MainNavigationPage extends HookConsumerWidget {
           _ => const SizedBox.shrink(),
         },
         Positioned(
+          top: usesSideBar ? 0 : null,
           left: 0,
           right: 0,
           bottom: 0,
           child: SafeArea(
             top: false,
+            left: !usesSideBar,
+            right: !usesSideBar,
+            bottom: !usesSideBar,
             child: GlassTabBar.searchable(
               selectedIndex: lastContentIndex.value,
               isSearchActive:
