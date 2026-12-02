@@ -68,20 +68,19 @@ class ChapterReaderPage extends HookConsumerWidget {
       required AsyncValue<ChapterContentResultDto> content,
       required ReaderMode preference,
     }) {
-      final isStrip = hasStripTheme || content.when(
-        data: (data) => data.chapter.isLong,
-        loading: () => false,
-        error: (_, _) => false,
-      );
+      final isStrip =
+          hasStripTheme ||
+          content.when(
+            data: (data) => data.chapter.isLong,
+            loading: () => false,
+            error: (_, _) => false,
+          );
       return isStrip ? ReaderMode.continuous : preference;
     }
 
     final mode = effectiveMode(content: chapter, preference: settings.mode);
     final isManga = mode == ReaderMode.manga;
-    final showSpread = readerShowsSpread(
-      geometry: geometry,
-      mode: mode,
-    );
+    final showSpread = readerShowsSpread(geometry: geometry, mode: mode);
     final database = ref.read(libraryDatabaseProvider);
     final currentPageIndex = useRef(initialPageIndex);
     final continuousPosition = useRef<({int index, double fraction})?>(null);
@@ -272,10 +271,7 @@ class ChapterReaderPage extends HookConsumerWidget {
             if (controlsVisible.value)
               Positioned.fill(
                 child: DisplayFeatureSubScreen(
-                  anchorPoint: readerToolsAnchor(
-                    context: context,
-                    mode: mode,
-                  ),
+                  anchorPoint: readerToolsAnchor(context: context, mode: mode),
                   child: Align(
                     alignment: Alignment.topCenter,
                     child: GlassAppBar(

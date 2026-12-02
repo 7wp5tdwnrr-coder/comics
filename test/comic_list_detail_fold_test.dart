@@ -69,12 +69,12 @@ void main() {
               sharedPreferencesProvider.overrideWithValue(preferences),
               libraryDatabaseProvider.overrideWithValue(ProgressStore()),
               comicsApiProvider.overrideWithValue(ChapterListApi()),
-              comicGroupProgressProvider(group).overrideWith(
-                (ref) => Stream.value(progress),
-              ),
-              comicChapterProgressesProvider(group).overrideWith(
-                (ref) => Stream.value({}),
-              ),
+              comicGroupProgressProvider(
+                group,
+              ).overrideWith((ref) => Stream.value(progress)),
+              comicChapterProgressesProvider(
+                group,
+              ).overrideWith((ref) => Stream.value({})),
               chapterReaderProvider((
                 comicId: 'one',
                 chapterId: 'first',
@@ -118,9 +118,9 @@ void main() {
               comicLibraryItemProvider(
                 book.pathWord,
               ).overrideWith((ref) => Stream.value(null)),
-              comicLatestProgressProvider(book.pathWord).overrideWith(
-                (ref) => Stream.value(progress),
-              ),
+              comicLatestProgressProvider(
+                book.pathWord,
+              ).overrideWith((ref) => Stream.value(progress)),
               comicDetailToolbarIconColorProvider(
                 book.cover,
               ).overrideWith((ref) async => null),

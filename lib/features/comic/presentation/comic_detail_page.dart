@@ -50,7 +50,10 @@ final comicDetailToolbarIconColorProvider = FutureProvider.family((
 bool hasStripTheme({required ComicInfoDto comic}) => comic.themes.any(
   (theme) =>
       const {'条漫', '條漫', 'webtoon'}.contains(theme.name.trim().toLowerCase()) ||
-      const {'tiaoman', 'webtoon'}.contains(theme.pathWord.trim().toLowerCase()),
+      const {
+        'tiaoman',
+        'webtoon',
+      }.contains(theme.pathWord.trim().toLowerCase()),
 );
 
 class ComicDetailPage extends HookConsumerWidget {
