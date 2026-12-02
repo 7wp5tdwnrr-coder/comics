@@ -466,7 +466,10 @@ class ComicCoverCard extends HookWidget {
                     color: AppTheme.coverCaption,
                     borderRadius: BorderRadius.circular(22),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,

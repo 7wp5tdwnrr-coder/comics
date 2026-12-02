@@ -15,8 +15,11 @@ import 'package:riverpod_paging_utils/riverpod_paging_utils.dart';
 typedef ComicChapterListQuery = ({String comicId, String groupPathWord});
 typedef ComicGroupProgressKey = ({String comicPathWord, String groupPathWord});
 
-final comicGroupProgressProvider = StreamProvider
-    .family<ComicReadingProgress?, ComicGroupProgressKey>((ref, key) {
+final comicGroupProgressProvider =
+    StreamProvider.family<ComicReadingProgress?, ComicGroupProgressKey>((
+      ref,
+      key,
+    ) {
       return ref
           .watch(libraryDatabaseProvider)
           .watchGroupProgress(
@@ -25,11 +28,11 @@ final comicGroupProgressProvider = StreamProvider
           );
     });
 
-final comicChapterProgressesProvider = StreamProvider
-    .family<Map<String, ComicReadingProgress>, ComicGroupProgressKey>((
-      ref,
-      key,
-    ) {
+final comicChapterProgressesProvider =
+    StreamProvider.family<
+      Map<String, ComicReadingProgress>,
+      ComicGroupProgressKey
+    >((ref, key) {
       return ref
           .watch(libraryDatabaseProvider)
           .watchChapterProgresses(
@@ -38,15 +41,14 @@ final comicChapterProgressesProvider = StreamProvider
           );
     });
 
-final comicChapterListProvider = AsyncNotifierProvider
-    .family<
+final comicChapterListProvider =
+    AsyncNotifierProvider.family<
       ComicChapterListNotifier,
       PagePagingData<ChapterDto>,
       ComicChapterListQuery
     >(ComicChapterListNotifier.new);
 
-class ComicChapterListNotifier
-    extends AsyncNotifier<PagePagingData<ChapterDto>>
+class ComicChapterListNotifier extends AsyncNotifier<PagePagingData<ChapterDto>>
     with PagePagingNotifierMixin<ChapterDto> {
   ComicChapterListNotifier(this.query);
 
@@ -59,12 +61,14 @@ class ComicChapterListNotifier
   @override
   Future<PagePagingData<ChapterDto>> fetch({required int page}) async {
     final offset = (page - 1) * pageSize;
-    final result = await ref.read(comicsApiProvider).chapters(
-      comicId: query.comicId,
-      groupId: query.groupPathWord,
-      limit: pageSize,
-      offset: offset,
-    );
+    final result = await ref
+        .read(comicsApiProvider)
+        .chapters(
+          comicId: query.comicId,
+          groupId: query.groupPathWord,
+          limit: pageSize,
+          offset: offset,
+        );
     return PagePagingData(
       items: result.list,
       hasMore: offset + result.list.length < result.total,
