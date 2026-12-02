@@ -35,8 +35,7 @@ final rankingProvider =
       ComicRankingFilter
     >(ComicRankingNotifier.new);
 
-class ComicRankingNotifier
-    extends AsyncNotifier<PagePagingData<RankedComicDto>>
+class ComicRankingNotifier extends AsyncNotifier<PagePagingData<RankedComicDto>>
     with PagePagingNotifierMixin<RankedComicDto> {
   ComicRankingNotifier(this.filter);
 
@@ -49,13 +48,15 @@ class ComicRankingNotifier
   @override
   Future<PagePagingData<RankedComicDto>> fetch({required int page}) async {
     final offset = (page - 1) * pageSize;
-    final result = await ref.read(comicsApiProvider).ranks(
-      limit: pageSize,
-      offset: offset,
-      type: 1,
-      audienceType: filter.audience.apiValue,
-      dateType: filter.period.apiValue,
-    );
+    final result = await ref
+        .read(comicsApiProvider)
+        .ranks(
+          limit: pageSize,
+          offset: offset,
+          type: 1,
+          audienceType: filter.audience.apiValue,
+          dateType: filter.period.apiValue,
+        );
     return PagePagingData(
       items: result.list,
       hasMore: offset + result.list.length < result.total,

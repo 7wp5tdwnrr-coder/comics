@@ -10,9 +10,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:riverpod_paging_utils/riverpod_paging_utils.dart';
 
-final newReleaseProvider = AsyncNotifierProvider(
-  NewReleaseNotifier.new,
-);
+final newReleaseProvider = AsyncNotifierProvider(NewReleaseNotifier.new);
 
 class NewReleaseNotifier extends AsyncNotifier<PagePagingData<HomeUpdateDto>>
     with PagePagingNotifierMixin<HomeUpdateDto> {
@@ -24,10 +22,9 @@ class NewReleaseNotifier extends AsyncNotifier<PagePagingData<HomeUpdateDto>>
   @override
   Future<PagePagingData<HomeUpdateDto>> fetch({required int page}) async {
     final offset = (page - 1) * pageSize;
-    final result = await ref.read(comicsApiProvider).newest(
-      limit: pageSize,
-      offset: offset,
-    );
+    final result = await ref
+        .read(comicsApiProvider)
+        .newest(limit: pageSize, offset: offset);
     return PagePagingData(
       items: result.list,
       hasMore: offset + result.list.length < result.total,

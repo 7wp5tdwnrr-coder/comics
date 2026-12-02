@@ -31,9 +31,7 @@ final comicSearchResultsProvider =
       ComicSearchResultsNotifier,
       PagePagingData<ComicDto>,
       ComicSearchQuery
-    >(
-      ComicSearchResultsNotifier.new,
-    );
+    >(ComicSearchResultsNotifier.new);
 
 class ComicSearchResultsNotifier extends AsyncNotifier<PagePagingData<ComicDto>>
     with PagePagingNotifierMixin<ComicDto> {
@@ -48,12 +46,14 @@ class ComicSearchResultsNotifier extends AsyncNotifier<PagePagingData<ComicDto>>
   @override
   Future<PagePagingData<ComicDto>> fetch({required int page}) async {
     final offset = (page - 1) * pageSize;
-    final result = await ref.read(comicsApiProvider).search(
-      limit: pageSize,
-      offset: offset,
-      query: query.query,
-      queryType: query.field.apiValue,
-    );
+    final result = await ref
+        .read(comicsApiProvider)
+        .search(
+          limit: pageSize,
+          offset: offset,
+          query: query.query,
+          queryType: query.field.apiValue,
+        );
     return PagePagingData(
       items: result.list,
       hasMore: offset + result.list.length < result.total,

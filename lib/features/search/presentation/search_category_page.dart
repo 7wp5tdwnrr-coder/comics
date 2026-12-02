@@ -5,7 +5,9 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 class SearchCategoryPage extends StatelessWidget {
   const SearchCategoryPage({
-    required this.titleController, required this.onDismiss, super.key,
+    required this.titleController,
+    required this.onDismiss,
+    super.key,
   });
 
   final GlassLargeTitleController titleController;
@@ -164,7 +166,10 @@ Color comicCategoryColor({
 
 class ComicCategoryCard extends StatelessWidget {
   const ComicCategoryCard({
-    required this.name, required this.slug, required this.color, super.key,
+    required this.name,
+    required this.slug,
+    required this.color,
+    super.key,
   });
 
   final String name;
@@ -184,7 +189,10 @@ class ComicCategoryCard extends StatelessWidget {
         child: Container(
           color: color,
           alignment: Alignment.bottomLeft,
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 8,
+            vertical: 8,
+          ),
           child: GlassContainer(
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: 12,

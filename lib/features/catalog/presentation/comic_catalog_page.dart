@@ -62,14 +62,16 @@ class ComicCatalogNotifier extends AsyncNotifier<PagePagingData<ComicDto>>
   @override
   Future<PagePagingData<ComicDto>> fetch({required int page}) async {
     final offset = (page - 1) * pageSize;
-    final result = await ref.read(comicsApiProvider).comics(
-      limit: pageSize,
-      offset: offset,
-      ordering: filter.ordering.apiValue,
-      theme: filter.theme,
-      top: filter.scope.apiValue,
-      author: filter.author,
-    );
+    final result = await ref
+        .read(comicsApiProvider)
+        .comics(
+          limit: pageSize,
+          offset: offset,
+          ordering: filter.ordering.apiValue,
+          theme: filter.theme,
+          top: filter.scope.apiValue,
+          author: filter.author,
+        );
     return PagePagingData(
       items: result.list,
       hasMore: offset + result.list.length < result.total,
