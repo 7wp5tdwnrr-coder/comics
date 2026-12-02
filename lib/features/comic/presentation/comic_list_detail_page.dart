@@ -1,5 +1,6 @@
 import 'package:duo_kit/duo_kit.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -110,10 +111,64 @@ class FoldListDetailView<T extends Object> extends HookWidget {
           return IndexedStack(
             sizing: StackFit.expand,
             index: selected.value == null ? 0 : 1,
-            children: [first, second],
+            children: [
+              first,
+              CompactDetailBackGesture(
+                onBack: () => history.value?.remove(),
+                child: second,
+              ),
+            ],
           );
         },
       ),
     );
   }
+}
+
+class CompactDetailBackGesture extends StatelessWidget {
+  const CompactDetailBackGesture({
+    required this.onBack,
+    required this.child,
+    super.key,
+  });
+
+  final VoidCallback onBack;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return LayoutBuilder(
+      builder: (context, constraints) => RawGestureDetector(
+        gestures: {
+          DetailEdgeDrag: GestureRecognizerFactoryWithHandlers<DetailEdgeDrag>(
+            DetailEdgeDrag.new,
+            (drag) {
+              var distance = 0.0;
+              final sign = rtl ? -1.0 : 1.0;
+              drag.startsAtEdge = (x) =>
+                  (rtl ? constraints.maxWidth - x : x) <= 24;
+              drag.onStart = (_) => distance = 0;
+              drag.onUpdate = (details) => distance += details.delta.dx * sign;
+              drag.onEnd = (details) {
+                if (distance > constraints.maxWidth / 3 ||
+                    (details.primaryVelocity ?? 0) * sign > 700) {
+                  onBack();
+                }
+              };
+            },
+          ),
+        },
+        child: child,
+      ),
+    );
+  }
+}
+
+class DetailEdgeDrag extends HorizontalDragGestureRecognizer {
+  late bool Function(double x) startsAtEdge;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      startsAtEdge(event.localPosition.dx) && super.isPointerAllowed(event);
 }

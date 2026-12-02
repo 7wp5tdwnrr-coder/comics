@@ -1,9 +1,68 @@
+import 'package:comics/copy_manga/copy_manga.dart';
+import 'package:comics/features/comic/presentation/comic_detail_page.dart';
 import 'package:comics/features/comic/presentation/comic_list_detail_page.dart';
+import 'package:comics/features/library/data/library_database.dart';
+import 'package:comics/features/library/presentation/comic_library_page.dart';
 import 'package:duo_kit/testing.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 void main() {
+  testWidgets('bookshelf opens the selected comic beside its cover', (
+    tester,
+  ) async {
+    const book = ComicMetadata(
+      pathWord: 'one',
+      name: '山海',
+      author: '作者',
+      cover: 'https://example.invalid/cover',
+    );
+    final data = FoldTestPose.duoHalfOpenedLandscape.data;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = data.size;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          favoriteComicsProvider.overrideWith(
+            (ref) => Stream.value(const [
+              ComicLibraryItem(comic: book, isFavorite: true),
+            ]),
+          ),
+          comicInfoProvider(book.pathWord).overrideWith(
+            (ref) async => const ComicInfoResultDto(
+              comic: ComicInfoDto(name: '山海', brief: '山海简介'),
+            ),
+          ),
+          comicLibraryItemProvider(
+            book.pathWord,
+          ).overrideWith((ref) => Stream.value(null)),
+          comicLatestProgressProvider(
+            book.pathWord,
+          ).overrideWith((ref) => Stream.value(null)),
+          comicDetailToolbarIconColorProvider(
+            book.cover,
+          ).overrideWith((ref) async => null),
+        ],
+        child: CupertinoApp(
+          builder: (context, child) => MediaQuery(data: data, child: child!),
+          home: const ComicLibraryPage(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text(book.name));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('山海简介'), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(ComicDetailPage)).left,
+      greaterThan(tester.getRect(find.text('作者')).right),
+    );
+  });
+
   testWidgets('selection and list position survive Duo posture changes', (
     tester,
   ) async {
@@ -88,7 +147,7 @@ void main() {
 
     await changePose(FoldTestPose.duoCover);
     expect(find.text('阅读 ${index + 1}').hitTestable(), findsOneWidget);
-    await tester.binding.handlePopRoute();
+    await tester.dragFrom(const Offset(2, 240), const Offset(300, 0));
     await tester.pumpAndSettle();
     expect(find.text('漫画 $index').hitTestable(), findsOneWidget);
     expect(list.position.pixels, offset);
