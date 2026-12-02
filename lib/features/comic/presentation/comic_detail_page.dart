@@ -204,7 +204,9 @@ class ComicDetailPage extends HookConsumerWidget {
               return SliverToBoxAdapter(
                 child: ClipRect(
                   child: SizedBox(
-                    height: 500,
+                    height: (constraints.viewportMainAxisExtent * .55)
+                        .clamp(120.0, 500.0)
+                        .toDouble(),
                     child: Transform.translate(
                       offset: Offset(0, constraints.scrollOffset * .5),
                       child: Hero(
