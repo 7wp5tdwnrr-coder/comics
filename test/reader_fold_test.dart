@@ -8,6 +8,7 @@ import 'package:duo_kit/testing.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ProgressStore extends Fake implements LibraryDatabase {
@@ -101,6 +102,120 @@ Future<ProgressStore> openReader({
 }
 
 void main() {
+  testWidgets('continuous reader restores the position within an image', (
+    tester,
+  ) async {
+    final pose = ValueNotifier(FoldTestPose.duoHalfOpenedPortrait);
+    final store = await openReader(
+      tester: tester,
+      pose: pose,
+      mode: ReaderMode.continuous,
+      initialPageIndex: 1,
+    );
+    final list = find.byType(ScrollablePositionedList);
+    final scrollable = find.descendant(
+      of: list,
+      matching: find.byType(Scrollable),
+    );
+    tester.state<ScrollableState>(scrollable).position.jumpTo(120);
+    await tester.pump();
+
+    double imageFraction() {
+      final page = tester.getRect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is ChapterImage && widget.imageUrl == imageUrl(page: 2),
+        ),
+      );
+      return (tester.getTopLeft(list).dy - page.top) / page.height;
+    }
+
+    final before = imageFraction();
+    expect(before, greaterThan(0.2));
+    for (final next in [
+      FoldTestPose.duoInnerPortrait,
+      FoldTestPose.duoHalfOpenedLandscape,
+      FoldTestPose.duoHalfOpenedPortrait,
+    ]) {
+      await changePose(tester: tester, pose: pose, next: next);
+      expect(imageFraction(), closeTo(before, 0.01));
+      expect(find.text('2 / 5'), findsOneWidget);
+    }
+    await tester.pump(const Duration(milliseconds: 650));
+    expect(store.pageIndices, [1]);
+  });
+
+  testWidgets('open reader settings follow the active pane', (tester) async {
+    final pose = ValueNotifier(FoldTestPose.duoHalfOpenedLandscape);
+    await openReader(tester: tester, pose: pose, mode: ReaderMode.paged);
+    await tester.tap(find.byIcon(CupertinoIcons.slider_horizontal_3));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    final settings = find.byType(ReaderSettingsPage);
+    expect(tester.getRect(settings).right, 455.5);
+
+    await changePose(
+      tester: tester,
+      pose: pose,
+      next: FoldTestPose.duoHalfOpenedPortrait,
+    );
+    expect(tester.getRect(settings).top, 495.5);
+    await changePose(
+      tester: tester,
+      pose: pose,
+      next: FoldTestPose.duoInnerPortrait,
+    );
+    expect(tester.getRect(settings).height, pose.value.data.size.height);
+    await changePose(
+      tester: tester,
+      pose: pose,
+      next: FoldTestPose.duoHalfOpenedLandscape,
+    );
+    expect(tester.getRect(settings).right, 455.5);
+  });
+
+  testWidgets('paging stays locked until both spread images are unzoomed', (
+    tester,
+  ) async {
+    final pose = ValueNotifier(FoldTestPose.duoHalfOpenedLandscape);
+    await openReader(tester: tester, pose: pose, mode: ReaderMode.paged);
+
+    InteractiveViewer viewer({required int page}) =>
+        tester.widget<InteractiveViewer>(
+          find.descendant(
+            of: readerImage(page: page),
+            matching: find.byType(InteractiveViewer),
+          ),
+        );
+    Future<void> setZoom({required int page, required double scale}) async {
+      final image = viewer(page: page);
+      final transform = Matrix4.identity()..scaleByDouble(scale, scale, 1, 1);
+      image.transformationController!.value = transform;
+      image.onInteractionEnd!(ScaleEndDetails());
+      await tester.pump();
+    }
+
+    final pageView = find.byType(PageView);
+    await setZoom(page: 1, scale: 2);
+    await setZoom(page: 2, scale: 2);
+    await setZoom(page: 1, scale: 1);
+    expect(
+      tester.widget<PageView>(pageView).physics,
+      isA<NeverScrollableScrollPhysics>(),
+    );
+    await tester.tapAt(const Offset(810, 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('1 / 5'), findsOneWidget);
+
+    await setZoom(page: 2, scale: 1);
+    expect(tester.widget<PageView>(pageView).physics, isNull);
+    await tester.tapAt(const Offset(810, 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('3 / 5'), findsOneWidget);
+  });
+
   testWidgets('continuous reader stays in one pane across folds', (
     tester,
   ) async {

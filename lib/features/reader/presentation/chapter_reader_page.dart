@@ -59,20 +59,13 @@ class ChapterReaderPage extends HookConsumerWidget {
     final division = geometry.division;
     final isTabletop = division?.axis == Axis.horizontal;
     final isManga = settings.mode == ReaderMode.manga;
-    final showSpread =
-        settings.mode != ReaderMode.continuous &&
-        (division?.axis == Axis.vertical ||
-            (division == null &&
-                geometry.availableWidth >= 760 &&
-                geometry.size.height >= 500 &&
-                geometry.size.aspectRatio > 1));
-    final toolsAnchor = isTabletop
-        ? FoldAnchor.controls.resolvePoint(context)
-        : showSpread
-        ? Offset(isManga ? double.maxFinite : 0, 0)
-        : FoldAnchor.content.resolvePoint(context);
+    final showSpread = readerShowsSpread(
+      geometry: geometry,
+      mode: settings.mode,
+    );
     final database = ref.read(libraryDatabaseProvider);
     final currentPageIndex = useRef(initialPageIndex);
+    final continuousPosition = useRef<({int index, double fraction})?>(null);
     final displayedPageIndex = useState(initialPageIndex);
     final controlsVisible = useState(true);
     final saveTimer = useRef<Timer?>(null);
@@ -112,6 +105,11 @@ class ChapterReaderPage extends HookConsumerWidget {
         saveProgress(pageIndex: currentPageIndex.value);
       };
     }, [comicId, chapterId, initialPageIndex]);
+
+    useEffect(() {
+      continuousPosition.value = null;
+      return null;
+    }, [comicId, chapterId, settings.mode]);
 
     return CupertinoTheme(
       data: CupertinoTheme.of(
@@ -159,6 +157,7 @@ class ChapterReaderPage extends HookConsumerWidget {
                   final restoredPageIndex = currentPageIndex.value
                       .clamp(0, images.length - 1)
                       .toInt();
+                  final position = continuousPosition.value;
                   final visiblePageNumber =
                       displayedPageIndex.value.clamp(0, images.length - 1) + 1;
                   void toggleControls() {
@@ -175,6 +174,14 @@ class ChapterReaderPage extends HookConsumerWidget {
                               key: ValueKey((geometry.size, division?.bounds)),
                               images: images,
                               initialPageIndex: restoredPageIndex,
+                              initialImageFraction:
+                                  position != null &&
+                                      position.index == restoredPageIndex
+                                  ? position.fraction
+                                  : 0,
+                              onImagePositionChanged: (position) {
+                                continuousPosition.value = position;
+                              },
                               onPageChanged: onPageChanged,
                               onToggleControls: toggleControls,
                               reserveToolbarSpace: !isTabletop,
@@ -237,7 +244,10 @@ class ChapterReaderPage extends HookConsumerWidget {
             if (controlsVisible.value)
               Positioned.fill(
                 child: DisplayFeatureSubScreen(
-                  anchorPoint: toolsAnchor,
+                  anchorPoint: readerToolsAnchor(
+                    context: context,
+                    mode: settings.mode,
+                  ),
                   child: Align(
                     alignment: Alignment.topCenter,
                     child: GlassAppBar(
@@ -266,8 +276,17 @@ class ChapterReaderPage extends HookConsumerWidget {
                           onPressed: () {
                             Navigator.of(context).push(
                               CupertinoPageRoute(
-                                builder: (context) => DisplayFeatureSubScreen(
-                                  anchorPoint: toolsAnchor,
+                                builder: (context) => Consumer(
+                                  builder: (context, ref, child) =>
+                                      DisplayFeatureSubScreen(
+                                        anchorPoint: readerToolsAnchor(
+                                          context: context,
+                                          mode: ref
+                                              .watch(readerSettingsProvider)
+                                              .mode,
+                                        ),
+                                        child: child!,
+                                      ),
                                   child: const ReaderSettingsPage(),
                                 ),
                               ),
@@ -284,6 +303,32 @@ class ChapterReaderPage extends HookConsumerWidget {
       ),
     );
   }
+}
+
+bool readerShowsSpread({
+  required FoldGeometry geometry,
+  required ReaderMode mode,
+}) {
+  return mode != ReaderMode.continuous &&
+      (geometry.division?.axis == Axis.vertical ||
+          (geometry.division == null &&
+              geometry.availableWidth >= 760 &&
+              geometry.size.height >= 500 &&
+              geometry.size.aspectRatio > 1));
+}
+
+Offset readerToolsAnchor({
+  required BuildContext context,
+  required ReaderMode mode,
+}) {
+  final geometry = FoldGeometry.of(context);
+  if (geometry.division?.axis == Axis.horizontal) {
+    return FoldAnchor.controls.resolvePoint(context);
+  }
+  if (readerShowsSpread(geometry: geometry, mode: mode)) {
+    return Offset(mode == ReaderMode.manga ? double.maxFinite : 0, 0);
+  }
+  return FoldAnchor.content.resolvePoint(context);
 }
 
 class ReaderContentPane extends StatelessWidget {
@@ -311,6 +356,8 @@ class ContinuousReader extends HookWidget {
   const ContinuousReader({
     required this.images,
     required this.initialPageIndex,
+    required this.initialImageFraction,
+    required this.onImagePositionChanged,
     required this.onPageChanged,
     required this.onToggleControls,
     required this.reserveToolbarSpace,
@@ -319,6 +366,8 @@ class ContinuousReader extends HookWidget {
 
   final List<String> images;
   final int initialPageIndex;
+  final double initialImageFraction;
+  final ValueChanged<({int index, double fraction})> onImagePositionChanged;
   final ValueChanged<int> onPageChanged;
   final VoidCallback onToggleControls;
   final bool reserveToolbarSpace;
@@ -326,6 +375,8 @@ class ContinuousReader extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final positionsListener = useMemoized(ItemPositionsListener.create);
+    final scrollController = useMemoized(ItemScrollController.new);
+    final pendingFraction = useRef(initialImageFraction);
     final lastReportedPage = useRef(initialPageIndex);
     final padding = MediaQuery.paddingOf(context);
 
@@ -347,7 +398,7 @@ class ContinuousReader extends HookWidget {
           return;
         }
 
-        final page =
+        final position =
             visible
                 .where((position) => position.itemLeadingEdge <= 0)
                 .fold<ItemPosition?>(
@@ -357,9 +408,25 @@ class ContinuousReader extends HookWidget {
                           position.itemLeadingEdge > current.itemLeadingEdge
                       ? position
                       : current,
-                )
-                ?.index ??
-            visible.first.index;
+                ) ??
+            visible.first;
+        final imageExtent = position.itemTrailingEdge - position.itemLeadingEdge;
+        if (pendingFraction.value > 0) {
+          if (position.index != lastReportedPage.value || imageExtent <= 0) {
+            return;
+          }
+          final alignment = -pendingFraction.value * imageExtent;
+          pendingFraction.value = 0;
+          scrollController.jumpTo(index: position.index, alignment: alignment);
+          return;
+        }
+        final page = position.index;
+        onImagePositionChanged((
+          index: page,
+          fraction: imageExtent > 0
+              ? (-position.itemLeadingEdge / imageExtent).clamp(0.0, 1.0)
+              : 0,
+        ));
         if (page == lastReportedPage.value) {
           return;
         }
@@ -382,6 +449,7 @@ class ContinuousReader extends HookWidget {
           top: padding.top + (reserveToolbarSpace ? 52 : 0),
         ),
         initialScrollIndex: initialPageIndex,
+        itemScrollController: scrollController,
         itemPositionsListener: positionsListener,
         itemCount: images.length,
         itemBuilder: (context, index) => ChapterImage(
@@ -417,6 +485,7 @@ class PagedReader extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final pagingLocked = useState(false);
+    final pagingLocks = useRef(<Object>{});
     final pagesPerSlot = showSpread ? 2 : 1;
     final slotCount = (images.length + pagesPerSlot - 1) ~/ pagesPerSlot;
     final initialSlot = initialPageIndex ~/ pagesPerSlot;
@@ -427,7 +496,10 @@ class PagedReader extends HookWidget {
     );
 
     void moveToSlot({required int slot}) {
-      if (!pageController.hasClients || slot < 0 || slot >= slotCount) {
+      if (pagingLocked.value ||
+          !pageController.hasClients ||
+          slot < 0 ||
+          slot >= slotCount) {
         return;
       }
       pageController.animateToPage(
@@ -449,13 +521,24 @@ class PagedReader extends HookWidget {
       }
     }
 
-    void setPagingLocked(bool value) {
+    void setPagingLocked(Object image, bool locked) {
+      if (!context.mounted) return;
+      if (locked) {
+        pagingLocks.value.add(image);
+      } else {
+        pagingLocks.value.remove(image);
+      }
+      final value = pagingLocks.value.isNotEmpty;
       if (pagingLocked.value == value) return;
       pagingLocked.value = value;
       if (value) return;
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!context.mounted || !pageController.hasClients) return;
+        if (!context.mounted ||
+            pagingLocked.value ||
+            !pageController.hasClients) {
+          return;
+        }
         pageController.animateToPage(
           currentSlot.value,
           duration: const Duration(milliseconds: 140),
@@ -547,7 +630,7 @@ class ReaderPageImage extends StatelessWidget {
 
   final String imageUrl;
   final bool reserveToolbarSpace;
-  final ValueChanged<bool> onPagingLockChanged;
+  final void Function(Object image, bool locked) onPagingLockChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -571,16 +654,29 @@ class ZoomableChapterImage extends HookWidget {
   });
 
   final String imageUrl;
-  final ValueChanged<bool> onPagingLockChanged;
+  final void Function(Object image, bool locked) onPagingLockChanged;
 
   @override
   Widget build(BuildContext context) {
     final controller = useMemoized(TransformationController.new);
     final isZoomed = useState(false);
     final activePointers = useRef(<int>{});
+    final lockOwner = useMemoized(Object.new);
+    final holdsPagingLock = useRef(false);
+
+    void setPagingLock({required bool locked}) {
+      if (holdsPagingLock.value == locked) return;
+      holdsPagingLock.value = locked;
+      onPagingLockChanged(lockOwner, locked);
+    }
 
     useEffect(() {
-      return controller.dispose;
+      return () {
+        controller.dispose();
+        if (holdsPagingLock.value) {
+          scheduleMicrotask(() => setPagingLock(locked: false));
+        }
+      };
     }, [controller]);
 
     void updateZoomState() {
@@ -591,7 +687,7 @@ class ZoomableChapterImage extends HookWidget {
     void removePointer({required int pointer}) {
       activePointers.value.remove(pointer);
       if (activePointers.value.isEmpty && !isZoomed.value) {
-        onPagingLockChanged(false);
+        setPagingLock(locked: false);
       }
     }
 
@@ -599,7 +695,7 @@ class ZoomableChapterImage extends HookWidget {
       behavior: HitTestBehavior.opaque,
       onPointerDown: (event) {
         activePointers.value.add(event.pointer);
-        if (activePointers.value.length >= 2) onPagingLockChanged(true);
+        if (activePointers.value.length >= 2) setPagingLock(locked: true);
       },
       onPointerUp: (event) => removePointer(pointer: event.pointer),
       onPointerCancel: (event) => removePointer(pointer: event.pointer),
@@ -612,19 +708,19 @@ class ZoomableChapterImage extends HookWidget {
         clipBehavior: Clip.hardEdge,
         onInteractionStart: (details) {
           if (details.pointerCount >= 2 || isZoomed.value) {
-            onPagingLockChanged(true);
+            setPagingLock(locked: true);
           }
         },
         onInteractionUpdate: (details) {
           updateZoomState();
           if (details.pointerCount >= 2 || isZoomed.value) {
-            onPagingLockChanged(true);
+            setPagingLock(locked: true);
           }
         },
         onInteractionEnd: (_) {
           updateZoomState();
-          onPagingLockChanged(
-            isZoomed.value || activePointers.value.isNotEmpty,
+          setPagingLock(
+            locked: isZoomed.value || activePointers.value.isNotEmpty,
           );
           if (!isZoomed.value) controller.value = Matrix4.identity();
         },
