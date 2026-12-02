@@ -49,6 +49,7 @@ Future<ProgressStore> openReader({
   required WidgetTester tester,
   required ValueNotifier<FoldTestPose> pose,
   required ReaderMode mode,
+  bool isLong = false,
   int initialPageIndex = 0,
 }) async {
   SharedPreferences.setMockInitialValues({
@@ -68,6 +69,7 @@ Future<ProgressStore> openReader({
         chapterReaderProvider((comicId: 'book', chapterId: 'one')).overrideWith(
           (ref) async => ChapterContentResultDto(
             chapter: ChapterContentDto(
+              isLong: isLong,
               contents: [
                 for (var page = 1; page <= 5; page++)
                   ChapterImageDto(url: imageUrl(page: page)),
@@ -249,6 +251,22 @@ void main() {
 
   for (final mode in [ReaderMode.paged, ReaderMode.manga]) {
     final reverse = mode == ReaderMode.manga;
+    testWidgets('long chapter uses one continuous pane in ${mode.name}', (
+      tester,
+    ) async {
+      final pose = ValueNotifier(FoldTestPose.duoHalfOpenedLandscape);
+      await openReader(tester: tester, pose: pose, mode: mode, isLong: true);
+      final pane = tester.getRect(find.byType(ContinuousReader));
+      expect(pane.left, 495.5);
+      expect(find.byType(PagedReader), findsNothing);
+      await tester.tap(find.byIcon(CupertinoIcons.slider_horizontal_3));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(tester.getRect(find.byType(ReaderSettingsPage)).left, pane.left);
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getString(ReaderSettingsNotifier.modeKey), mode.name);
+    });
+
     testWidgets('${mode.name} places and turns spreads in reading order', (
       tester,
     ) async {

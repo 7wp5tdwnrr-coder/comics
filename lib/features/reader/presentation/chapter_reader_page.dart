@@ -34,6 +34,7 @@ class ChapterReaderPage extends HookConsumerWidget {
     required this.groupPathWord,
     required this.chapterId,
     required this.chapterName,
+    this.hasStripTheme = false,
     this.initialPageIndex = 0,
     super.key,
   });
@@ -46,13 +47,16 @@ class ChapterReaderPage extends HookConsumerWidget {
   final String groupPathWord;
   final String chapterId;
   final String chapterName;
+  final bool hasStripTheme;
   final int initialPageIndex;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final chapter = ref.watch(
-      chapterReaderProvider((comicId: comicId, chapterId: chapterId)),
-    );
+    final provider = chapterReaderProvider((
+      comicId: comicId,
+      chapterId: chapterId,
+    ));
+    final chapter = ref.watch(provider);
     final chapterImages =
         useRef<({ChapterContentDto chapter, List<String> urls})?>(null);
     final settings = ref.watch(readerSettingsProvider);
@@ -60,10 +64,23 @@ class ChapterReaderPage extends HookConsumerWidget {
     final geometry = FoldGeometry.of(context);
     final division = geometry.division;
     final isTabletop = division?.axis == Axis.horizontal;
-    final isManga = settings.mode == ReaderMode.manga;
+    ReaderMode effectiveMode({
+      required AsyncValue<ChapterContentResultDto> content,
+      required ReaderMode preference,
+    }) {
+      final isStrip = hasStripTheme || content.when(
+        data: (data) => data.chapter.isLong,
+        loading: () => false,
+        error: (_, _) => false,
+      );
+      return isStrip ? ReaderMode.continuous : preference;
+    }
+
+    final mode = effectiveMode(content: chapter, preference: settings.mode);
+    final isManga = mode == ReaderMode.manga;
     final showSpread = readerShowsSpread(
       geometry: geometry,
-      mode: settings.mode,
+      mode: mode,
     );
     final database = ref.read(libraryDatabaseProvider);
     final currentPageIndex = useRef(initialPageIndex);
@@ -111,7 +128,7 @@ class ChapterReaderPage extends HookConsumerWidget {
     useEffect(() {
       continuousPosition.value = null;
       return null;
-    }, [comicId, chapterId, settings.mode]);
+    }, [comicId, chapterId, mode]);
 
     return CupertinoTheme(
       data: CupertinoTheme.of(
@@ -180,7 +197,7 @@ class ChapterReaderPage extends HookConsumerWidget {
                       Positioned.fill(
                         child: ReaderContentPane(
                           split: division != null && !showSpread,
-                          child: switch (settings.mode) {
+                          child: switch (mode) {
                             ReaderMode.continuous => ContinuousReader(
                               key: ValueKey((geometry.size, division?.bounds)),
                               images: images,
@@ -198,7 +215,7 @@ class ChapterReaderPage extends HookConsumerWidget {
                               reserveToolbarSpace: !isTabletop,
                             ),
                             ReaderMode.paged || ReaderMode.manga => PagedReader(
-                              key: ValueKey((settings.mode, showSpread)),
+                              key: ValueKey((mode, showSpread)),
                               images: images,
                               initialPageIndex: restoredPageIndex,
                               onPageChanged: onPageChanged,
@@ -257,7 +274,7 @@ class ChapterReaderPage extends HookConsumerWidget {
                 child: DisplayFeatureSubScreen(
                   anchorPoint: readerToolsAnchor(
                     context: context,
-                    mode: settings.mode,
+                    mode: mode,
                   ),
                   child: Align(
                     alignment: Alignment.topCenter,
@@ -292,9 +309,12 @@ class ChapterReaderPage extends HookConsumerWidget {
                                       DisplayFeatureSubScreen(
                                         anchorPoint: readerToolsAnchor(
                                           context: context,
-                                          mode: ref
-                                              .watch(readerSettingsProvider)
-                                              .mode,
+                                          mode: effectiveMode(
+                                            content: ref.watch(provider),
+                                            preference: ref
+                                                .watch(readerSettingsProvider)
+                                                .mode,
+                                          ),
                                         ),
                                         child: child!,
                                       ),
