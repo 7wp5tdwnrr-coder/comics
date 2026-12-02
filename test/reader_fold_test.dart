@@ -304,8 +304,9 @@ void main() {
       final settings = buttonBounds(CupertinoIcons.slider_horizontal_3);
       expect(back.left, greaterThanOrEqualTo((reverse ? 495.5 : 0) + 16));
       expect(settings.right, lessThanOrEqualTo((reverse ? 867 : 455.5) - 16));
-      expect(back.top, greaterThanOrEqualTo(12));
-      expect(settings.top, greaterThanOrEqualTo(12));
+      expect(back.top, greaterThanOrEqualTo(36));
+      expect(settings.top, greaterThanOrEqualTo(36));
+      expect(find.byType(ReaderMenuLabel), findsNWidgets(2));
       final settingsRect = tester.getRect(
         find.byIcon(CupertinoIcons.slider_horizontal_3),
       );

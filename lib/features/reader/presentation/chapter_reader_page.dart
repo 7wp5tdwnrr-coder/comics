@@ -240,24 +240,16 @@ class ChapterReaderPage extends HookConsumerWidget {
                                 minimum: const EdgeInsets.all(12),
                                 child: Align(
                                   alignment: AlignmentDirectional.bottomEnd,
-                                  child: GlassContainer(
-                                    padding:
-                                        const EdgeInsetsDirectional.symmetric(
-                                          horizontal: 12,
-                                          vertical: 6,
-                                        ),
-                                    child: Builder(
-                                      builder: (context) => Text(
-                                        '$visiblePageNumber / ${images.length}',
-                                        style: TextStyle(
-                                          color: CupertinoColors.label
-                                              .resolveFrom(context),
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          fontFeatures: const [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
+                                  child: ReaderMenuLabel(
+                                    child: Text(
+                                      '$visiblePageNumber / ${images.length}',
+                                      style: const TextStyle(
+                                        color: CupertinoColors.white,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
                                       ),
                                     ),
                                   ),
@@ -277,54 +269,57 @@ class ChapterReaderPage extends HookConsumerWidget {
                   anchorPoint: readerToolsAnchor(context: context, mode: mode),
                   child: Align(
                     alignment: Alignment.topCenter,
-                    child: GlassAppBar(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      title: Builder(
-                        builder: (themedContext) => Text(
-                          '$comicName · $groupName · $chapterName',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: CupertinoColors.label.resolveFrom(
-                              themedContext,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 36),
+                      child: GlassAppBar(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        title: ReaderMenuLabel(
+                          child: Text(
+                            '$comicName · $groupName · $chapterName',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                              color: CupertinoColors.white,
                             ),
                           ),
                         ),
-                      ),
-                      centerTitle: false,
-                      leading: GlassIconButton(
-                        icon: const Icon(CupertinoIcons.chevron_back),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                      actions: [
-                        GlassIconButton(
-                          icon: const Icon(CupertinoIcons.slider_horizontal_3),
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              CupertinoPageRoute(
-                                builder: (context) => Consumer(
-                                  builder: (context, ref, child) =>
-                                      DisplayFeatureSubScreen(
-                                        anchorPoint: readerToolsAnchor(
-                                          context: context,
-                                          mode: effectiveMode(
-                                            content: ref.watch(provider),
-                                            preference: ref
-                                                .watch(readerSettingsProvider)
-                                                .mode,
-                                          ),
-                                        ),
-                                        child: child!,
-                                      ),
-                                  child: const ReaderSettingsPage(),
-                                ),
-                              ),
-                            );
-                          },
+                        centerTitle: false,
+                        leading: GlassIconButton(
+                          icon: const Icon(CupertinoIcons.chevron_back),
+                          onPressed: () => Navigator.of(context).pop(),
                         ),
-                      ],
+                        actions: [
+                          GlassIconButton(
+                            icon: const Icon(
+                              CupertinoIcons.slider_horizontal_3,
+                            ),
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                CupertinoPageRoute(
+                                  builder: (context) => Consumer(
+                                    builder: (context, ref, child) =>
+                                        DisplayFeatureSubScreen(
+                                          anchorPoint: readerToolsAnchor(
+                                            context: context,
+                                            mode: effectiveMode(
+                                              content: ref.watch(provider),
+                                              preference: ref
+                                                  .watch(readerSettingsProvider)
+                                                  .mode,
+                                            ),
+                                          ),
+                                          child: child!,
+                                        ),
+                                    child: const ReaderSettingsPage(),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -334,6 +329,22 @@ class ChapterReaderPage extends HookConsumerWidget {
       ),
     );
   }
+}
+
+class ReaderMenuLabel extends StatelessWidget {
+  const ReaderMenuLabel({required this.child, super.key});
+
+  final Text child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: const BoxDecoration(
+      color: Color(0xDB171717),
+      borderRadius: BorderRadius.all(Radius.circular(16)),
+    ),
+    child: child,
+  );
 }
 
 bool readerShowsSpread({
