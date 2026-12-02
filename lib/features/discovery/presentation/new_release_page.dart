@@ -5,6 +5,7 @@ import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
 import 'package:comics/shared/presentation/hooks/glass_large_title_hook.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
 import 'package:comics/shared/presentation/widgets/cupertino_paging_sliver_view.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -63,20 +64,15 @@ class NewReleasePage extends ComicListDetailPage {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
-      body: CustomScrollView(
+      body: PaneScrollView(
         controller: titleController.scrollController,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
         slivers: [
           GlassLargeTitle(
             text: '全新上架',
             controller: titleController,
-            padding: EdgeInsets.fromLTRB(
-              24,
-              MediaQuery.paddingOf(context).top + 44,
-              24,
-              8,
+            padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + 44,
+              bottom: 8,
             ),
           ),
           CupertinoPagingSliverView(
@@ -93,12 +89,12 @@ class NewReleasePage extends ComicListDetailPage {
               }
 
               return SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+                padding: const EdgeInsets.only(top: 16, bottom: 32),
                 sliver: SliverGrid.builder(
                   itemCount: widgetCount,
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 230,
-                    crossAxisSpacing: 14,
+                    crossAxisSpacing: PaneGrid.columnSpacing,
                     mainAxisSpacing: 20,
                     childAspectRatio: .61,
                   ),

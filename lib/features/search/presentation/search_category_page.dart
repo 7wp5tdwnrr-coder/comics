@@ -1,6 +1,7 @@
 import 'package:comics/features/catalog/presentation/comic_catalog_page.dart';
 import 'package:comics/shared/presentation/theme/app_theme.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -32,28 +33,23 @@ class SearchCategoryPage extends StatelessWidget {
         topEdgeFadeExtent: 64,
         bottomEdgeFadeExtent: 64,
         headerScrollController: titleController.scrollController,
-        body: CustomScrollView(
+        body: PaneScrollView(
           controller: titleController.scrollController,
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
           slivers: [
             GlassLargeTitle(
               text: '搜索',
               controller: titleController,
-              padding: EdgeInsets.fromLTRB(
-                16,
-                MediaQuery.paddingOf(context).top + 16,
-                16,
-                8,
+              padding: EdgeInsets.only(
+                top: MediaQuery.paddingOf(context).top + 16,
+                bottom: 8,
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+              padding: const EdgeInsets.only(bottom: 120),
               sliver: SliverGrid(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 230,
-                  crossAxisSpacing: 12,
+                  crossAxisSpacing: PaneGrid.columnSpacing,
                   mainAxisSpacing: 12,
                   childAspectRatio: 1.65,
                 ),

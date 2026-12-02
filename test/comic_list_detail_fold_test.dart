@@ -1,6 +1,7 @@
 import 'package:comics/copy_manga/copy_manga.dart';
 import 'package:comics/features/comic/presentation/comic_detail_page.dart';
 import 'package:comics/features/comic/presentation/comic_list_detail_page.dart';
+import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
 import 'package:comics/features/library/data/library_database.dart';
 import 'package:comics/features/library/presentation/comic_library_page.dart';
 import 'package:comics/features/reader/presentation/chapter_reader_page.dart';
@@ -14,95 +15,113 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'reader_fold_test.dart' show ProgressStore;
 
 void main() {
-  testWidgets('bookshelf opens the selected comic beside its cover', (
-    tester,
-  ) async {
-    const book = ComicMetadata(
-      pathWord: 'one',
-      name: '山海',
-      author: '作者',
-      cover: 'https://example.invalid/cover',
-    );
-    final data = FoldTestPose.duoHalfOpenedLandscape.data;
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = data.size;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(preferences),
-          libraryDatabaseProvider.overrideWithValue(ProgressStore()),
-          chapterReaderProvider((
-            comicId: 'one',
-            chapterId: 'first',
-          )).overrideWith(
-            (ref) async => const ChapterContentResultDto(
-              chapter: ChapterContentDto(
-                contents: [
-                  ChapterImageDto(url: 'https://example.invalid/1'),
-                  ChapterImageDto(url: 'https://example.invalid/2'),
-                ],
-              ),
-            ),
-          ),
-          favoriteComicsProvider.overrideWith(
-            (ref) => Stream.value(const [
-              ComicLibraryItem(comic: book, isFavorite: true),
-            ]),
-          ),
-          comicInfoProvider(book.pathWord).overrideWith(
-            (ref) async => const ComicInfoResultDto(
-              comic: ComicInfoDto(pathWord: 'one', name: '山海', brief: '山海简介'),
-            ),
-          ),
-          comicLibraryItemProvider(
-            book.pathWord,
-          ).overrideWith((ref) => Stream.value(null)),
-          comicLatestProgressProvider(book.pathWord).overrideWith(
-            (ref) => Stream.value(
-              ComicReadingProgress(
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'bookshelf opens the selected comic beside its cover in $brightness',
+      (tester) async {
+        const book = ComicMetadata(
+          pathWord: 'one',
+          name: '山海',
+          author: '作者',
+          cover: 'https://example.invalid/cover',
+        );
+        final data = FoldTestPose.duoHalfOpenedLandscape.data.copyWith(
+          platformBrightness: brightness,
+          textScaler: const TextScaler.linear(1.6),
+        );
+        SharedPreferences.setMockInitialValues({});
+        final preferences = await SharedPreferences.getInstance();
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = data.size;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(preferences),
+              libraryDatabaseProvider.overrideWithValue(ProgressStore()),
+              chapterReaderProvider((
+                comicId: 'one',
                 chapterId: 'first',
-                chapterName: '第一章',
-                groupName: '正篇',
-                groupPathWord: 'main',
-                pageIndex: 1,
-                updatedAt: DateTime(2026),
+              )).overrideWith(
+                (ref) async => const ChapterContentResultDto(
+                  chapter: ChapterContentDto(
+                    contents: [
+                      ChapterImageDto(url: 'https://example.invalid/1'),
+                      ChapterImageDto(url: 'https://example.invalid/2'),
+                    ],
+                  ),
+                ),
               ),
+              favoriteComicsProvider.overrideWith(
+                (ref) => Stream.value(const [
+                  ComicLibraryItem(comic: book, isFavorite: true),
+                ]),
+              ),
+              comicInfoProvider(book.pathWord).overrideWith(
+                (ref) async => const ComicInfoResultDto(
+                  comic: ComicInfoDto(
+                    pathWord: 'one',
+                    name: '山海',
+                    brief: '山海简介',
+                  ),
+                ),
+              ),
+              comicLibraryItemProvider(
+                book.pathWord,
+              ).overrideWith((ref) => Stream.value(null)),
+              comicLatestProgressProvider(book.pathWord).overrideWith(
+                (ref) => Stream.value(
+                  ComicReadingProgress(
+                    chapterId: 'first',
+                    chapterName: '第一章',
+                    groupName: '正篇',
+                    groupPathWord: 'main',
+                    pageIndex: 1,
+                    updatedAt: DateTime(2026),
+                  ),
+                ),
+              ),
+              comicDetailToolbarIconColorProvider(
+                book.cover,
+              ).overrideWith((ref) async => null),
+            ],
+            child: CupertinoApp(
+              theme: CupertinoThemeData(brightness: brightness),
+              builder: (context, child) =>
+                  MediaQuery(data: data, child: child!),
+              home: const ComicLibraryPage(),
             ),
           ),
-          comicDetailToolbarIconColorProvider(
-            book.cover,
-          ).overrideWith((ref) async => null),
-        ],
-        child: CupertinoApp(
-          builder: (context, child) => MediaQuery(data: data, child: child!),
-          home: const ComicLibraryPage(),
-        ),
-      ),
+        );
+        await tester.pump();
+        await tester.pump();
+        expect(tester.getTopLeft(find.byType(ComicCoverCard)).dx, 16);
+        expect(tester.getTopLeft(find.text('书架')).dx, 16);
+        await tester.tap(find.text(book.name));
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('山海简介'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('山海简介')).dx,
+          tester.getRect(find.byType(ComicDetailPage)).left + 16,
+        );
+        expect(
+          tester.getRect(find.byType(ComicDetailPage)).left,
+          greaterThan(tester.getRect(find.text('作者')).right),
+        );
+        await tester.tap(find.text('继续上次阅读'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        expect(tester.getSize(find.byType(ChapterReaderPage)), data.size);
+        expect(find.text('2 / 2'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('山海简介'), findsOneWidget);
+      },
     );
-    await tester.pump();
-    await tester.pump();
-    await tester.tap(find.text(book.name));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('山海简介'), findsOneWidget);
-    expect(
-      tester.getRect(find.byType(ComicDetailPage)).left,
-      greaterThan(tester.getRect(find.text('作者')).right),
-    );
-    await tester.tap(find.text('继续上次阅读'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump();
-    expect(tester.getSize(find.byType(ChapterReaderPage)), data.size);
-    expect(find.text('2 / 2'), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('山海简介'), findsOneWidget);
-  });
+  }
 
   testWidgets('selection and list position survive Duo posture changes', (
     tester,

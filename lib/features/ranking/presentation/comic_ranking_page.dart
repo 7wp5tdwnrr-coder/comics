@@ -7,6 +7,7 @@ import 'package:comics/features/ranking/presentation/comic_ranking_period.dart';
 import 'package:comics/shared/presentation/hooks/glass_large_title_hook.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
 import 'package:comics/shared/presentation/widgets/cupertino_paging_sliver_view.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -124,26 +125,21 @@ class ComicRankingPage extends ComicListDetailPage {
         ],
       ),
 
-      body: CustomScrollView(
+      body: PaneScrollView(
         controller: titleController.scrollController,
         key: PageStorageKey('ranking-scroll-$scrollResetToken'),
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
         slivers: [
           GlassLargeTitle(
             text: '排行',
             controller: titleController,
-            padding: EdgeInsets.fromLTRB(
-              16,
-              MediaQuery.paddingOf(context).top + 16,
-              16,
-              8,
+            padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + 16,
+              bottom: 8,
             ),
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+              padding: const EdgeInsets.only(bottom: 16),
               child: GlassSegmentedControl(
                 segments: [
                   for (final option in ComicRankingAudience.values)
@@ -170,7 +166,7 @@ class ComicRankingPage extends ComicListDetailPage {
               }
 
               return SliverPadding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 120),
+                padding: const EdgeInsets.only(bottom: 120),
                 sliver: SliverGrid.builder(
                   itemCount: widgetCount,
                   itemBuilder: (context, index) {
@@ -197,7 +193,7 @@ class ComicRankingPage extends ComicListDetailPage {
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 230,
                     childAspectRatio: 328 / 422.0,
-                    crossAxisSpacing: 12,
+                    crossAxisSpacing: PaneGrid.columnSpacing,
                     mainAxisSpacing: 12,
                   ),
                 ),

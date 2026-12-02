@@ -7,6 +7,7 @@ import 'package:comics/features/search/presentation/search_category_page.dart';
 import 'package:comics/features/search/presentation/search_history_page.dart';
 import 'package:comics/features/search/presentation/search_results_page.dart';
 import 'package:comics/shared/presentation/hooks/glass_large_title_hook.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -72,83 +73,90 @@ class MainNavigationPage extends HookConsumerWidget {
               left: !usesSideBar,
               right: !usesSideBar,
               bottom: !usesSideBar,
-              child: GlassTabBar.searchable(
-                selectedIndex: lastContentIndex.value,
-                isSearchActive:
-                    selectedIndex.value == 4 || selectedIndex.value == 5,
-                onTabSelected: (value) {
-                  selectedIndex.value = value;
-                  lastContentIndex.value = value;
-                },
-                searchConfig: GlassSearchBarConfig(
-                  controller: searchController,
-                  hintText: '搜索漫画',
-                  autoFocusOnExpand: false,
-                  showsCancelButton: true,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (value) {
-                    final query = value.trim();
-                    if (query.isEmpty) {
-                      return;
-                    }
-                    ref
-                        .read(libraryDatabaseProvider)
-                        .recordSearch(query: query);
-                    searchController.clear();
-                    FocusManager.instance.primaryFocus?.unfocus();
-                    Navigator.of(context).push(
-                      CupertinoPageRoute(
-                        builder: (routeContext) =>
-                            SearchResultsPage(query: query),
-                      ),
-                    );
+              child: LayoutBuilder(
+                builder: (context, constraints) => GlassTabBar.searchable(
+                  selectedIndex: lastContentIndex.value,
+                  isSearchActive:
+                      selectedIndex.value == 4 || selectedIndex.value == 5,
+                  onTabSelected: (value) {
+                    selectedIndex.value = value;
+                    lastContentIndex.value = value;
                   },
-                  onSearchToggle: (active) {
-                    if (active) {
-                      if (selectedIndex.value < 3) {
-                        lastContentIndex.value = selectedIndex.value;
+                  searchConfig: GlassSearchBarConfig(
+                    controller: searchController,
+                    hintText: '搜索漫画',
+                    autoFocusOnExpand: false,
+                    showsCancelButton: true,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (value) {
+                      final query = value.trim();
+                      if (query.isEmpty) {
+                        return;
                       }
-                      selectedIndex.value = 4;
-                    } else {
-                      selectedIndex.value = lastContentIndex.value;
-                    }
-                  },
-                  onSearchFocusChanged: (focused) {
-                    if (selectedIndex.value == 4 || selectedIndex.value == 5) {
-                      selectedIndex.value = focused ? 5 : 4;
-                    }
-                  },
+                      ref
+                          .read(libraryDatabaseProvider)
+                          .recordSearch(query: query);
+                      searchController.clear();
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      Navigator.of(context).push(
+                        CupertinoPageRoute(
+                          builder: (routeContext) =>
+                              SearchResultsPage(query: query),
+                        ),
+                      );
+                    },
+                    onSearchToggle: (active) {
+                      if (active) {
+                        if (selectedIndex.value < 3) {
+                          lastContentIndex.value = selectedIndex.value;
+                        }
+                        selectedIndex.value = 4;
+                      } else {
+                        selectedIndex.value = lastContentIndex.value;
+                      }
+                    },
+                    onSearchFocusChanged: (focused) {
+                      if (selectedIndex.value == 4 ||
+                          selectedIndex.value == 5) {
+                        selectedIndex.value = focused ? 5 : 4;
+                      }
+                    },
+                  ),
+                  barHeight: 64,
+                  searchBarHeight: 52,
+                  verticalPadding: 12,
+                  horizontalPadding: PaneGrid.gutter(
+                    safeWidth: constraints.maxWidth,
+                  ),
+                  indicatorColor: CupertinoTheme.of(
+                    context,
+                  ).primaryColor.withValues(alpha: .18),
+                  interactionGlowColor: CupertinoTheme.of(context).primaryColor,
+                  selectedIconColor: CupertinoColors.label.resolveFrom(context),
+                  unselectedIconColor: CupertinoColors.label.resolveFrom(
+                    context,
+                  ),
+                  tabs: [
+                    GlassTab(
+                      icon: const Icon(CupertinoIcons.house),
+                      activeIcon: const Icon(CupertinoIcons.house_fill),
+                      label: '首页',
+                      glowColor: CupertinoTheme.of(context).primaryColor,
+                    ),
+                    GlassTab(
+                      icon: const Icon(CupertinoIcons.chart_bar),
+                      activeIcon: const Icon(CupertinoIcons.chart_bar_fill),
+                      label: '排行',
+                      glowColor: CupertinoTheme.of(context).primaryColor,
+                    ),
+                    GlassTab(
+                      icon: const Icon(CupertinoIcons.book),
+                      activeIcon: const Icon(CupertinoIcons.book_fill),
+                      label: '书架',
+                      glowColor: CupertinoTheme.of(context).primaryColor,
+                    ),
+                  ],
                 ),
-                barHeight: 62,
-                searchBarHeight: 52,
-                verticalPadding: 12,
-                horizontalPadding: 18,
-                indicatorColor: CupertinoTheme.of(
-                  context,
-                ).primaryColor.withValues(alpha: .18),
-                interactionGlowColor: CupertinoTheme.of(context).primaryColor,
-                selectedIconColor: CupertinoColors.label.resolveFrom(context),
-                unselectedIconColor: CupertinoColors.label.resolveFrom(context),
-                tabs: [
-                  GlassTab(
-                    icon: const Icon(CupertinoIcons.house),
-                    activeIcon: const Icon(CupertinoIcons.house_fill),
-                    label: '首页',
-                    glowColor: CupertinoTheme.of(context).primaryColor,
-                  ),
-                  GlassTab(
-                    icon: const Icon(CupertinoIcons.chart_bar),
-                    activeIcon: const Icon(CupertinoIcons.chart_bar_fill),
-                    label: '排行',
-                    glowColor: CupertinoTheme.of(context).primaryColor,
-                  ),
-                  GlassTab(
-                    icon: const Icon(CupertinoIcons.book),
-                    activeIcon: const Icon(CupertinoIcons.book_fill),
-                    label: '书架',
-                    glowColor: CupertinoTheme.of(context).primaryColor,
-                  ),
-                ],
               ),
             ),
           ),

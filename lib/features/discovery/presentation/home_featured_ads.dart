@@ -3,6 +3,7 @@ import 'package:comics/copy_manga/copy_manga_dto.dart';
 import 'package:comics/features/comic/presentation/comic_author_names.dart';
 import 'package:comics/features/comic/presentation/comic_detail_page.dart';
 import 'package:comics/shared/presentation/widgets/cached_image_feedback.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 
@@ -84,51 +85,53 @@ class HomeFeaturedAds extends HookWidget {
                           ),
                         ),
                         Positioned(
-                          left: 20,
-                          right: 20,
+                          left: 0,
+                          right: 0,
                           bottom: 48,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text(
-                                '编辑精选',
-                                style: TextStyle(
-                                  color: Color.fromARGB(255, 255, 255, 255),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 1.2,
-                                ),
-                              ),
-                              if (comicName.isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  comicName,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                          child: PanePadding(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  '编辑精选',
+                                  style: TextStyle(
                                     color: Color.fromARGB(255, 255, 255, 255),
-                                    fontSize: 30,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.08,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.2,
                                   ),
                                 ),
-                              ],
-                              if (authors.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  authors,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Color.fromARGB(255, 255, 255, 255),
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w500,
-                                    height: 1.3,
+                                if (comicName.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    comicName,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color.fromARGB(255, 255, 255, 255),
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.08,
+                                    ),
                                   ),
-                                ),
+                                ],
+                                if (authors.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    authors,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color.fromARGB(255, 255, 255, 255),
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                         ),
                       ],
@@ -139,26 +142,28 @@ class HomeFeaturedAds extends HookWidget {
             ),
             if (comics.length > 1)
               Positioned(
-                left: 20,
-                right: 20,
+                left: 0,
+                right: 0,
                 bottom: 20,
-                child: Row(
-                  children: [
-                    for (var index = 0; index < comics.length; index++)
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
-                        curve: Curves.easeOutCubic,
-                        width: selectedIndex.value == index ? 24 : 7,
-                        height: 7,
-                        margin: const EdgeInsets.only(right: 7),
-                        decoration: BoxDecoration(
-                          color: selectedIndex.value == index
-                              ? CupertinoColors.white
-                              : const Color(0x73FFFFFF),
-                          borderRadius: BorderRadius.circular(99),
+                child: PanePadding(
+                  child: Row(
+                    children: [
+                      for (var index = 0; index < comics.length; index++)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOutCubic,
+                          width: selectedIndex.value == index ? 24 : 8,
+                          height: 8,
+                          margin: const EdgeInsets.only(right: 8),
+                          decoration: BoxDecoration(
+                            color: selectedIndex.value == index
+                                ? CupertinoColors.white
+                                : const Color(0x73FFFFFF),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
           ],

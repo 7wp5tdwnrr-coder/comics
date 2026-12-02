@@ -7,6 +7,7 @@ import 'package:comics/features/reader/presentation/chapter_reader_page.dart';
 import 'package:comics/features/reader/presentation/continue_reading_button.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
 import 'package:comics/shared/presentation/widgets/cached_image_feedback.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -236,16 +237,12 @@ class ComicDetailPage extends HookConsumerWidget {
                       constraints: BoxConstraints(
                         minHeight: constraints.viewportMainAxisExtent,
                       ),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          24,
-                          24,
-                          24,
-                          latestProgressState.when(
-                            data: (progress) => progress == null ? 32 : 120,
-                            loading: () => 32,
-                            error: (error, stackTrace) => 32,
-                          ),
+                      child: PanePadding(
+                        top: 24,
+                        bottom: latestProgressState.when(
+                          data: (progress) => progress == null ? 32 : 120,
+                          loading: () => 32,
+                          error: (error, stackTrace) => 32,
                         ),
                         child: Column(
                           spacing: 8,

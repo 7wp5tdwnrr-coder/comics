@@ -6,13 +6,12 @@ import 'package:comics/features/ranking/presentation/comic_ranking_period.dart';
 import 'package:comics/shared/presentation/theme/app_theme.dart';
 import 'package:comics/shared/presentation/widgets/cached_image_feedback.dart';
 import 'package:dio/dio.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'home_featured_ads.dart';
-
-const horizontalPadding = 20.0;
 
 class HomeFeedContent extends StatelessWidget {
   const HomeFeedContent({
@@ -131,13 +130,9 @@ class HorizontalComicSection<T> extends HookWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onTitleTap,
-            child: Padding(
-              padding: const EdgeInsets.only(
-                left: 20,
-                right: 20,
-                bottom: 8,
-                top: 12,
-              ),
+            child: PanePadding(
+              bottom: 8,
+              top: 12,
               child: Row(
                 children: [
                   Text(
@@ -166,10 +161,7 @@ class HorizontalComicSection<T> extends HookWidget {
         SliverToBoxAdapter(
           child: SizedBox(
             height: 300,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: horizontalPadding,
-              ),
+            child: PanePadding(
               child: PageView.builder(
                 key: PageStorageKey('PageView-$title'),
                 controller: pageController,
@@ -205,7 +197,10 @@ class HorizontalComicSection<T> extends HookWidget {
                       final distance = (page - index).abs().clamp(0.0, 1.0);
 
                       return Padding(
-                        padding: const EdgeInsets.only(right: 14, bottom: 12),
+                        padding: const EdgeInsets.only(
+                          right: PaneGrid.columnSpacing,
+                          bottom: 12,
+                        ),
                         child: Transform.scale(
                           alignment: Alignment.centerLeft,
                           scale: 1 - distance * .1,
@@ -372,8 +367,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: horizontalPadding),
+      child: PanePadding(
         child: Row(
           children: [
             Text(

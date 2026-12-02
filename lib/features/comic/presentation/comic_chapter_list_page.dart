@@ -6,6 +6,7 @@ import 'package:comics/features/reader/presentation/continue_reading_button.dart
 import 'package:comics/shared/presentation/hooks/glass_large_title_hook.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
 import 'package:comics/shared/presentation/widgets/cupertino_paging_sliver_view.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -167,25 +168,20 @@ class ComicChapterListPage extends HookConsumerWidget {
         loading: () => null,
         error: (error, stackTrace) => null,
       ),
-      body: CustomScrollView(
+      body: PaneScrollView(
         controller: titleController.scrollController,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
         slivers: [
           GlassLargeTitle(
             text: groupName,
             controller: titleController,
-            padding: EdgeInsets.fromLTRB(
-              24,
-              MediaQuery.paddingOf(context).top + 56,
-              24,
-              8,
+            padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + 56,
+              bottom: 8,
             ),
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+              padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 comicName,
                 maxLines: 1,
@@ -214,7 +210,7 @@ class ComicChapterListPage extends HookConsumerWidget {
                   }
 
                   return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+                    padding: const EdgeInsets.only(bottom: 120),
                     sliver: SliverList.builder(
                       itemCount: widgetCount,
                       itemBuilder: (context, index) {

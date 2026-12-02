@@ -3,6 +3,7 @@ import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
 import 'package:comics/features/library/data/library_database.dart';
 import 'package:comics/shared/presentation/hooks/glass_large_title_hook.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -52,20 +53,15 @@ class ComicHistoryPage extends ComicListDetailPage {
           ),
         ],
       ),
-      body: CustomScrollView(
+      body: PaneScrollView(
         controller: titleController.scrollController,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
         slivers: [
           GlassLargeTitle(
             text: '历史',
             controller: titleController,
-            padding: EdgeInsets.fromLTRB(
-              16,
-              MediaQuery.paddingOf(context).top + 56,
-              16,
-              8,
+            padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + 56,
+              bottom: 8,
             ),
           ),
           ref
@@ -88,14 +84,14 @@ class ComicHistoryPage extends ComicListDetailPage {
                   }
 
                   return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 120),
+                    padding: const EdgeInsets.only(bottom: 120),
                     sliver: SliverGrid.builder(
                       itemCount: comics.length,
                       gridDelegate:
                           const SliverGridDelegateWithMaxCrossAxisExtent(
                             maxCrossAxisExtent: 230,
                             childAspectRatio: 328 / 422.0,
-                            crossAxisSpacing: 12,
+                            crossAxisSpacing: PaneGrid.columnSpacing,
                             mainAxisSpacing: 12,
                           ),
                       itemBuilder: (context, index) {
