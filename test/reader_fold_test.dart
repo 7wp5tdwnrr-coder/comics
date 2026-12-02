@@ -100,6 +100,19 @@ Future<ProgressStore> openReader({
   );
   await tester.pump();
   await tester.pump();
+  final menu = find.byIcon(CupertinoIcons.slider_horizontal_3);
+  final content = find.byType(ContinuousReader).evaluate().isEmpty
+      ? find.byType(PagedReader)
+      : find.byType(ContinuousReader);
+  final rect = tester.getRect(content);
+  expect(menu, findsNothing);
+  await tester.tapAt(Offset(rect.center.dx, rect.top + 10));
+  await tester.pump();
+  expect(menu, findsNothing);
+  await tester.tapAt(rect.center.translate(-rect.width / 12, 0));
+  await tester.pump();
+  expect(menu, findsOneWidget);
+  expect(tester.getRect(content), rect);
   return store;
 }
 
@@ -278,7 +291,7 @@ void main() {
       expect(tester.getRect(readerImage(page: leftPage)).right, 455.5);
       final rightRect = tester.getRect(readerImage(page: rightPage));
       expect(rightRect.left, 495.5);
-      expect(rightRect.right, 867);
+      expect(rightRect.right, pose.value.data.size.width);
       expect(find.text('1 / 5'), findsOneWidget);
       final settingsRect = tester.getRect(
         find.byIcon(CupertinoIcons.slider_horizontal_3),

@@ -155,6 +155,8 @@ void main() {
         await tester.pump();
         expect(tester.getSize(find.byType(ChapterReaderPage)), data.size);
         expect(find.byType(ContinuousReader), findsOneWidget);
+        await tester.tap(find.byType(ContinuousReader));
+        await tester.pump();
         expect(find.text('2 / 5'), findsOneWidget);
         await tester.binding.handlePopRoute();
         await tester.pump();
@@ -174,6 +176,8 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(seconds: 1));
           expect(find.byType(ContinuousReader), findsOneWidget);
+          await tester.tap(find.byType(ContinuousReader));
+          await tester.pump();
           expect(find.text(entry == '第一章' ? '1 / 5' : '2 / 5'), findsOneWidget);
           await tester.binding.handlePopRoute();
           await tester.pump();
