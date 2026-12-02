@@ -3,10 +3,15 @@ import 'package:comics/features/comic/presentation/comic_detail_page.dart';
 import 'package:comics/features/comic/presentation/comic_list_detail_page.dart';
 import 'package:comics/features/library/data/library_database.dart';
 import 'package:comics/features/library/presentation/comic_library_page.dart';
+import 'package:comics/features/reader/presentation/chapter_reader_page.dart';
+import 'package:comics/shared/application/shared_preferences_provider.dart';
 import 'package:duo_kit/testing.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'reader_fold_test.dart' show ProgressStore;
 
 void main() {
   testWidgets('bookshelf opens the selected comic beside its cover', (
@@ -19,12 +24,29 @@ void main() {
       cover: 'https://example.invalid/cover',
     );
     final data = FoldTestPose.duoHalfOpenedLandscape.data;
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = data.size;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          libraryDatabaseProvider.overrideWithValue(ProgressStore()),
+          chapterReaderProvider((
+            comicId: 'one',
+            chapterId: 'first',
+          )).overrideWith(
+            (ref) async => const ChapterContentResultDto(
+              chapter: ChapterContentDto(
+                contents: [
+                  ChapterImageDto(url: 'https://example.invalid/1'),
+                  ChapterImageDto(url: 'https://example.invalid/2'),
+                ],
+              ),
+            ),
+          ),
           favoriteComicsProvider.overrideWith(
             (ref) => Stream.value(const [
               ComicLibraryItem(comic: book, isFavorite: true),
@@ -32,15 +54,24 @@ void main() {
           ),
           comicInfoProvider(book.pathWord).overrideWith(
             (ref) async => const ComicInfoResultDto(
-              comic: ComicInfoDto(name: '山海', brief: '山海简介'),
+              comic: ComicInfoDto(pathWord: 'one', name: '山海', brief: '山海简介'),
             ),
           ),
           comicLibraryItemProvider(
             book.pathWord,
           ).overrideWith((ref) => Stream.value(null)),
-          comicLatestProgressProvider(
-            book.pathWord,
-          ).overrideWith((ref) => Stream.value(null)),
+          comicLatestProgressProvider(book.pathWord).overrideWith(
+            (ref) => Stream.value(
+              ComicReadingProgress(
+                chapterId: 'first',
+                chapterName: '第一章',
+                groupName: '正篇',
+                groupPathWord: 'main',
+                pageIndex: 1,
+                updatedAt: DateTime(2026),
+              ),
+            ),
+          ),
           comicDetailToolbarIconColorProvider(
             book.cover,
           ).overrideWith((ref) async => null),
@@ -61,6 +92,16 @@ void main() {
       tester.getRect(find.byType(ComicDetailPage)).left,
       greaterThan(tester.getRect(find.text('作者')).right),
     );
+    await tester.tap(find.text('继续上次阅读'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(tester.getSize(find.byType(ChapterReaderPage)), data.size);
+    expect(find.text('2 / 2'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('山海简介'), findsOneWidget);
   });
 
   testWidgets('selection and list position survive Duo posture changes', (
