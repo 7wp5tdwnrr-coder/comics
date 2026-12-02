@@ -2,6 +2,7 @@ import 'package:comics/copy_manga/copy_manga.dart';
 import 'package:comics/features/library/data/library_database.dart';
 import 'package:comics/features/reader/application/reader_settings_provider.dart';
 import 'package:comics/features/reader/presentation/chapter_reader_page.dart';
+import 'package:comics/features/reader/presentation/reader_settings_page.dart';
 import 'package:comics/shared/application/shared_preferences_provider.dart';
 import 'package:duo_kit/testing.dart';
 import 'package:flutter/cupertino.dart';
@@ -10,6 +11,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ProgressStore extends Fake implements LibraryDatabase {
+  final pageIndices = <int>[];
+
   @override
   Future<void> recordReading({
     required ComicMetadata comic,
@@ -18,86 +21,218 @@ class ProgressStore extends Fake implements LibraryDatabase {
     required String groupName,
     required String groupPathWord,
     required int pageIndex,
-  }) async {}
+  }) async {
+    pageIndices.add(pageIndex);
+  }
+}
+
+String imageUrl({required int page}) => 'https://example.invalid/$page';
+
+Finder readerImage({required int page}) => find.byWidgetPredicate(
+  (widget) =>
+      widget is ZoomableChapterImage && widget.imageUrl == imageUrl(page: page),
+);
+
+Future<void> changePose({
+  required WidgetTester tester,
+  required ValueNotifier<FoldTestPose> pose,
+  required FoldTestPose next,
+}) async {
+  tester.view.physicalSize = next.data.size;
+  pose.value = next;
+  await tester.pump();
+  await tester.pump();
+}
+
+Future<ProgressStore> openReader({
+  required WidgetTester tester,
+  required ValueNotifier<FoldTestPose> pose,
+  required ReaderMode mode,
+  int initialPageIndex = 0,
+}) async {
+  SharedPreferences.setMockInitialValues({
+    ReaderSettingsNotifier.modeKey: mode.name,
+  });
+  final preferences = await SharedPreferences.getInstance();
+  final store = ProgressStore();
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = pose.value.data.size;
+  addTearDown(tester.view.reset);
+  addTearDown(pose.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(preferences),
+        libraryDatabaseProvider.overrideWithValue(store),
+        chapterReaderProvider((comicId: 'book', chapterId: 'one')).overrideWith(
+          (ref) async => ChapterContentResultDto(
+            chapter: ChapterContentDto(
+              contents: [
+                for (var page = 1; page <= 5; page++)
+                  ChapterImageDto(url: imageUrl(page: page)),
+              ],
+            ),
+          ),
+        ),
+      ],
+      child: CupertinoApp(
+        builder: (context, child) => ValueListenableBuilder(
+          valueListenable: pose,
+          builder: (context, pose, _) =>
+              MediaQuery(data: pose.data, child: child!),
+        ),
+        home: ChapterReaderPage(
+          comicId: 'book',
+          comicName: 'Book',
+          comicCover: '',
+          comicAuthor: '',
+          groupName: 'Group',
+          groupPathWord: 'group',
+          chapterId: 'one',
+          chapterName: 'One',
+          initialPageIndex: initialPageIndex,
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  return store;
 }
 
 void main() {
-  for (final mode in ReaderMode.values) {
-    testWidgets(
-      '${mode.name} reader fits the pane as the Duo folds and opens',
-      (tester) async {
-        SharedPreferences.setMockInitialValues({
-          ReaderSettingsNotifier.modeKey: mode.name,
-        });
-        final preferences = await SharedPreferences.getInstance();
-        final store = ProgressStore();
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final pose = ValueNotifier(FoldTestPose.duoInnerLandscape);
-        addTearDown(pose.dispose);
-        tester.view.physicalSize = pose.value.data.size;
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              sharedPreferencesProvider.overrideWithValue(preferences),
-              libraryDatabaseProvider.overrideWithValue(store),
-              chapterReaderProvider((
-                comicId: 'book',
-                chapterId: 'one',
-              )).overrideWith(
-                (ref) async => const ChapterContentResultDto(
-                  chapter: ChapterContentDto(
-                    contents: [
-                      ChapterImageDto(url: 'https://example.invalid/1'),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            child: CupertinoApp(
-              builder: (context, child) => ValueListenableBuilder(
-                valueListenable: pose,
-                builder: (context, pose, _) =>
-                    MediaQuery(data: pose.data, child: child!),
-              ),
-              home: const ChapterReaderPage(
-                comicId: 'book',
-                comicName: 'Book',
-                comicCover: '',
-                comicAuthor: '',
-                groupName: '',
-                groupPathWord: '',
-                chapterId: 'one',
-                chapterName: 'One',
-              ),
-            ),
-          ),
-        );
-        await tester.pump();
-        for (final next in [
-          FoldTestPose.duoHalfOpenedLandscape,
-          FoldTestPose.duoHalfOpenedPortrait,
-          FoldTestPose.duoInnerPortrait,
-        ]) {
-          tester.view.physicalSize = next.data.size;
-          pose.value = next;
-          await tester.pump();
-          final rect = tester.getRect(
-            find.byType(
-              mode == ReaderMode.continuous ? ContinuousReader : PagedReader,
-            ),
-          );
-          switch (next) {
-            case FoldTestPose.duoHalfOpenedLandscape:
-              expect(rect.left, greaterThanOrEqualTo(495.5));
-            case FoldTestPose.duoHalfOpenedPortrait:
-              expect(rect.bottom, lessThanOrEqualTo(455.5));
-            default:
-              expect(rect.height, next.data.size.height);
-          }
-          expect(rect.shortestSide, greaterThan(250));
-        }
-      },
+  testWidgets('continuous reader stays in one pane across folds', (
+    tester,
+  ) async {
+    final pose = ValueNotifier(FoldTestPose.duoInnerLandscape);
+    final store = await openReader(
+      tester: tester,
+      pose: pose,
+      mode: ReaderMode.continuous,
+      initialPageIndex: 2,
     );
+    for (final next in [
+      FoldTestPose.duoHalfOpenedLandscape,
+      FoldTestPose.duoHalfOpenedPortrait,
+      FoldTestPose.duoInnerPortrait,
+    ]) {
+      await changePose(tester: tester, pose: pose, next: next);
+      final rect = tester.getRect(find.byType(ContinuousReader));
+      switch (next) {
+        case FoldTestPose.duoHalfOpenedLandscape:
+          expect(rect.left, greaterThanOrEqualTo(495.5));
+        case FoldTestPose.duoHalfOpenedPortrait:
+          expect(rect.bottom, lessThanOrEqualTo(455.5));
+        default:
+          expect(rect.height, next.data.size.height);
+      }
+      expect(rect.shortestSide, greaterThan(250));
+      expect(find.text('3 / 5'), findsOneWidget);
+    }
+    expect(store.pageIndices, [2]);
+  });
+
+  for (final mode in [ReaderMode.paged, ReaderMode.manga]) {
+    final reverse = mode == ReaderMode.manga;
+    testWidgets('${mode.name} places and turns spreads in reading order', (
+      tester,
+    ) async {
+      final pose = ValueNotifier(FoldTestPose.duoHalfOpenedLandscape);
+      final store = await openReader(tester: tester, pose: pose, mode: mode);
+
+      final leftPage = reverse ? 2 : 1;
+      final rightPage = reverse ? 1 : 2;
+      expect(tester.getRect(readerImage(page: leftPage)).right, 455.5);
+      final rightRect = tester.getRect(readerImage(page: rightPage));
+      expect(rightRect.left, 495.5);
+      expect(rightRect.right, 867);
+      expect(find.text('1 / 5'), findsOneWidget);
+      final settingsRect = tester.getRect(
+        find.byIcon(CupertinoIcons.slider_horizontal_3),
+      );
+      if (reverse) {
+        expect(settingsRect.left, greaterThan(495.5));
+        expect(settingsRect.right, lessThan(867));
+      } else {
+        expect(settingsRect.right, lessThan(455.5));
+      }
+
+      await tester.tapAt(Offset(reverse ? 100 : 810, 300));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+      await tester.pump(const Duration(milliseconds: 650));
+      expect(find.text('3 / 5'), findsOneWidget);
+      expect(store.pageIndices.last, 2);
+
+      await tester.timedDrag(
+        find.byType(PageView),
+        Offset(reverse ? 650 : -650, 0),
+        const Duration(milliseconds: 160),
+      );
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      expect(find.text('5 / 5'), findsOneWidget);
+      expect(store.pageIndices.last, 4);
+      expect(find.byType(ZoomableChapterImage), findsOneWidget);
+      final last = tester.getRect(readerImage(page: 5));
+      expect(reverse ? last.left : last.right, reverse ? 495.5 : 455.5);
+    });
   }
+
+  testWidgets('resuming the second image preserves its physical page', (
+    tester,
+  ) async {
+    final pose = ValueNotifier(FoldTestPose.duoCover);
+    final store = await openReader(
+      tester: tester,
+      pose: pose,
+      mode: ReaderMode.paged,
+      initialPageIndex: 3,
+    );
+    expect(readerImage(page: 4), findsOneWidget);
+
+    await changePose(
+      tester: tester,
+      pose: pose,
+      next: FoldTestPose.duoInnerLandscape,
+    );
+    expect(readerImage(page: 3), findsOneWidget);
+    expect(readerImage(page: 4), findsOneWidget);
+    expect(
+      tester.getRect(readerImage(page: 3)).right,
+      tester.getRect(readerImage(page: 4)).left,
+    );
+
+    await changePose(
+      tester: tester,
+      pose: pose,
+      next: FoldTestPose.duoHalfOpenedLandscape,
+    );
+    expect(tester.getRect(readerImage(page: 3)).right, 455.5);
+    expect(tester.getRect(readerImage(page: 4)).left, 495.5);
+    expect(find.text('4 / 5'), findsOneWidget);
+
+    await changePose(
+      tester: tester,
+      pose: pose,
+      next: FoldTestPose.duoHalfOpenedPortrait,
+    );
+    expect(readerImage(page: 3), findsNothing);
+    expect(tester.getRect(readerImage(page: 4)).bottom, 455.5);
+    expect(tester.getRect(find.text('4 / 5')).top, greaterThan(495.5));
+    final settings = find.byIcon(CupertinoIcons.slider_horizontal_3);
+    final readerCenter = tester.getCenter(readerImage(page: 4));
+    await tester.tapAt(readerCenter);
+    await tester.pump();
+    expect(settings, findsNothing);
+    await tester.tapAt(readerCenter);
+    await tester.pump();
+    expect(tester.getRect(settings).top, greaterThan(495.5));
+    await tester.tap(settings);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.getRect(find.byType(ReaderSettingsPage)).top, 495.5);
+    expect(store.pageIndices, [3]);
+  });
 }

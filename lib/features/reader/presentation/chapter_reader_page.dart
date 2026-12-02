@@ -17,12 +17,11 @@ import '../application/reader_settings_provider.dart';
 
 typedef ChapterReaderQuery = ({String comicId, String chapterId});
 
-final chapterReaderProvider = FutureProvider
-    .family<ChapterContentResultDto, ChapterReaderQuery>(
-      (ref, args) => ref.watch(comicsApiProvider).chapter(
-        comicId: args.comicId,
-        chapterId: args.chapterId,
-      ),
+final chapterReaderProvider =
+    FutureProvider.family<ChapterContentResultDto, ChapterReaderQuery>(
+      (ref, args) => ref
+          .watch(comicsApiProvider)
+          .chapter(comicId: args.comicId, chapterId: args.chapterId),
     );
 
 class ChapterReaderPage extends HookConsumerWidget {
@@ -56,6 +55,22 @@ class ChapterReaderPage extends HookConsumerWidget {
     );
     final settings = ref.watch(readerSettingsProvider);
     final background = settings.background;
+    final geometry = FoldGeometry.of(context);
+    final division = geometry.division;
+    final isTabletop = division?.axis == Axis.horizontal;
+    final isManga = settings.mode == ReaderMode.manga;
+    final showSpread =
+        settings.mode != ReaderMode.continuous &&
+        (division?.axis == Axis.vertical ||
+            (division == null &&
+                geometry.availableWidth >= 760 &&
+                geometry.size.height >= 500 &&
+                geometry.size.aspectRatio > 1));
+    final toolsAnchor = isTabletop
+        ? FoldAnchor.controls.resolvePoint(context)
+        : showSpread
+        ? Offset(isManga ? double.maxFinite : 0, 0)
+        : FoldAnchor.content.resolvePoint(context);
     final database = ref.read(libraryDatabaseProvider);
     final currentPageIndex = useRef(initialPageIndex);
     final displayedPageIndex = useState(initialPageIndex);
@@ -153,56 +168,63 @@ class ChapterReaderPage extends HookConsumerWidget {
                   return Stack(
                     children: [
                       Positioned.fill(
-                        child: DisplayFeatureSubScreen(
-                          anchorPoint: FoldAnchor.content.resolvePoint(context),
+                        child: ReaderContentPane(
+                          split: division != null && !showSpread,
                           child: switch (settings.mode) {
                             ReaderMode.continuous => ContinuousReader(
+                              key: ValueKey((geometry.size, division?.bounds)),
                               images: images,
                               initialPageIndex: restoredPageIndex,
                               onPageChanged: onPageChanged,
                               onToggleControls: toggleControls,
+                              reserveToolbarSpace: !isTabletop,
                             ),
-                            ReaderMode.paged => PagedReader(
+                            ReaderMode.paged || ReaderMode.manga => PagedReader(
+                              key: ValueKey((settings.mode, showSpread)),
                               images: images,
                               initialPageIndex: restoredPageIndex,
                               onPageChanged: onPageChanged,
                               onToggleControls: toggleControls,
-                            ),
-                            ReaderMode.manga => PagedReader(
-                              images: images,
-                              initialPageIndex: restoredPageIndex,
-                              onPageChanged: onPageChanged,
-                              onToggleControls: toggleControls,
-                              reverse: true,
+                              reverse: isManga,
+                              showSpread: showSpread,
+                              reserveToolbarSpace: !isTabletop,
                             ),
                           },
                         ),
                       ),
-                      PositionedDirectional(
-                        end: 12,
-                        bottom: MediaQuery.paddingOf(context).bottom + 12,
+                      Positioned.fill(
                         child: IgnorePointer(
-                          child: GlassContainer(
-                            padding: const EdgeInsetsDirectional.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
+                          child: DisplayFeatureSubScreen(
+                            anchorPoint: FoldAnchor.controls.resolvePoint(
+                              context,
                             ),
-                            child: Builder(
-                              builder: (context) {
-                                return Text(
-                                  '$visiblePageNumber / ${images.length}',
-                                  style: TextStyle(
-                                    color: CupertinoColors.label.resolveFrom(
-                                      context,
+                            child: SafeArea(
+                              top: false,
+                              minimum: const EdgeInsets.all(12),
+                              child: Align(
+                                alignment: AlignmentDirectional.bottomEnd,
+                                child: GlassContainer(
+                                  padding:
+                                      const EdgeInsetsDirectional.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
+                                      ),
+                                  child: Builder(
+                                    builder: (context) => Text(
+                                      '$visiblePageNumber / ${images.length}',
+                                      style: TextStyle(
+                                        color: CupertinoColors.label
+                                            .resolveFrom(context),
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                     ),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    fontFeatures: [
-                                      const FontFeature.tabularFigures(),
-                                    ],
                                   ),
-                                );
-                              },
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -213,40 +235,48 @@ class ChapterReaderPage extends HookConsumerWidget {
               ),
             ),
             if (controlsVisible.value)
-              PositionedDirectional(
-                top: 0,
-                start: 0,
-                end: 0,
-                child: GlassAppBar(
-                  title: Builder(
-                    builder: (themedContext) => Text(
-                      '$comicName · $groupName · $chapterName',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: CupertinoColors.label.resolveFrom(themedContext),
-                      ),
-                    ),
-                  ),
-                  centerTitle: false,
-                  leading: GlassIconButton(
-                    icon: const Icon(CupertinoIcons.chevron_back),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  actions: [
-                    GlassIconButton(
-                      icon: const Icon(CupertinoIcons.slider_horizontal_3),
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          CupertinoPageRoute(
-                            builder: (context) => const ReaderSettingsPage(),
+              Positioned.fill(
+                child: DisplayFeatureSubScreen(
+                  anchorPoint: toolsAnchor,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: GlassAppBar(
+                      title: Builder(
+                        builder: (themedContext) => Text(
+                          '$comicName · $groupName · $chapterName',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: CupertinoColors.label.resolveFrom(
+                              themedContext,
+                            ),
                           ),
-                        );
-                      },
+                        ),
+                      ),
+                      centerTitle: false,
+                      leading: GlassIconButton(
+                        icon: const Icon(CupertinoIcons.chevron_back),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      actions: [
+                        GlassIconButton(
+                          icon: const Icon(CupertinoIcons.slider_horizontal_3),
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              CupertinoPageRoute(
+                                builder: (context) => DisplayFeatureSubScreen(
+                                  anchorPoint: toolsAnchor,
+                                  child: const ReaderSettingsPage(),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
           ],
@@ -256,20 +286,48 @@ class ChapterReaderPage extends HookConsumerWidget {
   }
 }
 
+class ReaderContentPane extends StatelessWidget {
+  const ReaderContentPane({
+    required this.split,
+    required this.child,
+    super.key,
+  });
+
+  final bool split;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return split
+        ? DisplayFeatureSubScreen(
+            anchorPoint: FoldAnchor.content.resolvePoint(context),
+            child: child,
+          )
+        : child;
+  }
+}
+
 class ContinuousReader extends HookWidget {
   const ContinuousReader({
-    required this.images, required this.initialPageIndex, required this.onPageChanged, required this.onToggleControls, super.key,
+    required this.images,
+    required this.initialPageIndex,
+    required this.onPageChanged,
+    required this.onToggleControls,
+    required this.reserveToolbarSpace,
+    super.key,
   });
 
   final List<String> images;
   final int initialPageIndex;
   final ValueChanged<int> onPageChanged;
   final VoidCallback onToggleControls;
+  final bool reserveToolbarSpace;
 
   @override
   Widget build(BuildContext context) {
     final positionsListener = useMemoized(ItemPositionsListener.create);
     final lastReportedPage = useRef(initialPageIndex);
+    final padding = MediaQuery.paddingOf(context);
 
     useEffect(() {
       void reportVisiblePage() {
@@ -320,9 +378,8 @@ class ContinuousReader extends HookWidget {
       behavior: HitTestBehavior.translucent,
       onTap: onToggleControls,
       child: ScrollablePositionedList.builder(
-        padding: EdgeInsets.only(
-          top: MediaQuery.paddingOf(context).top + 52,
-          bottom: MediaQuery.paddingOf(context).bottom,
+        padding: padding.copyWith(
+          top: padding.top + (reserveToolbarSpace ? 52 : 0),
         ),
         initialScrollIndex: initialPageIndex,
         itemPositionsListener: positionsListener,
@@ -339,8 +396,14 @@ class ContinuousReader extends HookWidget {
 
 class PagedReader extends HookWidget {
   const PagedReader({
-    required this.images, required this.initialPageIndex, required this.onPageChanged, required this.onToggleControls, super.key,
-    this.reverse = false,
+    required this.images,
+    required this.initialPageIndex,
+    required this.onPageChanged,
+    required this.onToggleControls,
+    required this.reverse,
+    required this.showSpread,
+    required this.reserveToolbarSpace,
+    super.key,
   });
 
   final List<String> images;
@@ -348,31 +411,39 @@ class PagedReader extends HookWidget {
   final ValueChanged<int> onPageChanged;
   final VoidCallback onToggleControls;
   final bool reverse;
+  final bool showSpread;
+  final bool reserveToolbarSpace;
 
   @override
   Widget build(BuildContext context) {
     final pagingLocked = useState(false);
-    final currentPage = useState(initialPageIndex);
-    final pageController = usePageController(initialPage: initialPageIndex);
+    final pagesPerSlot = showSpread ? 2 : 1;
+    final slotCount = (images.length + pagesPerSlot - 1) ~/ pagesPerSlot;
+    final initialSlot = initialPageIndex ~/ pagesPerSlot;
+    final currentSlot = useRef(initialSlot);
+    final pageController = usePageController(
+      initialPage: initialSlot,
+      keepPage: false,
+    );
 
-    void moveToPage({required int page}) {
-      if (!pageController.hasClients || page < 0 || page >= images.length) {
+    void moveToSlot({required int slot}) {
+      if (!pageController.hasClients || slot < 0 || slot >= slotCount) {
         return;
       }
       pageController.animateToPage(
-        page,
+        slot,
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOut,
       );
     }
 
     void handleTap(TapUpDetails details) {
-      final width = MediaQuery.sizeOf(context).width;
+      final width = context.size!.width;
       final horizontalPosition = details.localPosition.dx;
       if (horizontalPosition < width / 3) {
-        moveToPage(page: currentPage.value + (reverse ? 1 : -1));
+        moveToSlot(slot: currentSlot.value + (reverse ? 1 : -1));
       } else if (horizontalPosition > width * 2 / 3) {
-        moveToPage(page: currentPage.value + (reverse ? -1 : 1));
+        moveToSlot(slot: currentSlot.value + (reverse ? -1 : 1));
       } else {
         onToggleControls();
       }
@@ -386,7 +457,7 @@ class PagedReader extends HookWidget {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!context.mounted || !pageController.hasClients) return;
         pageController.animateToPage(
-          currentPage.value,
+          currentSlot.value,
           duration: const Duration(milliseconds: 140),
           curve: Curves.easeOut,
         );
@@ -410,26 +481,83 @@ class PagedReader extends HookWidget {
       onTapUp: handleTap,
       child: PageView.builder(
         controller: pageController,
-        reverse: reverse,
+        reverse: reverse != (Directionality.of(context) == TextDirection.rtl),
         physics: pagingLocked.value
             ? const NeverScrollableScrollPhysics()
             : null,
-        itemCount: images.length,
-        onPageChanged: (index) {
-          currentPage.value = index;
-          onPageChanged(index);
-          preloadFollowing(context: context, images: images, index: index);
+        itemCount: slotCount,
+        onPageChanged: (slot) {
+          if (slot == currentSlot.value) return;
+          currentSlot.value = slot;
+          final pageIndex = slot * pagesPerSlot;
+          onPageChanged(pageIndex);
+          preloadFollowing(context: context, images: images, index: pageIndex);
         },
-        itemBuilder: (context, index) => Padding(
-          padding: EdgeInsets.only(
-            top: MediaQuery.paddingOf(context).top + 52,
-            bottom: MediaQuery.paddingOf(context).bottom,
-          ),
-          child: ZoomableChapterImage(
-            imageUrl: images[index],
-            onPagingLockChanged: setPagingLocked,
-          ),
-        ),
+        itemBuilder: (context, slot) {
+          final firstPage = slot * pagesPerSlot;
+          if (!showSpread) {
+            return ReaderPageImage(
+              imageUrl: images[firstPage],
+              reserveToolbarSpace: reserveToolbarSpace,
+              onPagingLockChanged: setPagingLocked,
+            );
+          }
+
+          final secondPage = firstPage + 1;
+          return Directionality(
+            textDirection: reverse ? TextDirection.rtl : TextDirection.ltr,
+            child: FoldSplitView(
+              first: ReaderPageImage(
+                imageUrl: images[firstPage],
+                reserveToolbarSpace: reserveToolbarSpace,
+                onPagingLockChanged: setPagingLocked,
+              ),
+              second: secondPage < images.length
+                  ? ReaderPageImage(
+                      imageUrl: images[secondPage],
+                      reserveToolbarSpace: reserveToolbarSpace,
+                      onPagingLockChanged: setPagingLocked,
+                    )
+                  : const SizedBox.expand(),
+              unfoldedBuilder: (context, first, second) => SafeArea(
+                top: false,
+                bottom: false,
+                child: Row(
+                  children: [
+                    Expanded(child: first),
+                    Expanded(child: second),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class ReaderPageImage extends StatelessWidget {
+  const ReaderPageImage({
+    required this.imageUrl,
+    required this.reserveToolbarSpace,
+    required this.onPagingLockChanged,
+    super.key,
+  });
+
+  final String imageUrl;
+  final bool reserveToolbarSpace;
+  final ValueChanged<bool> onPagingLockChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: MediaQuery.paddingOf(
+        context,
+      ).add(EdgeInsets.only(top: reserveToolbarSpace ? 52 : 0)),
+      child: ZoomableChapterImage(
+        imageUrl: imageUrl,
+        onPagingLockChanged: onPagingLockChanged,
       ),
     );
   }
@@ -437,7 +565,9 @@ class PagedReader extends HookWidget {
 
 class ZoomableChapterImage extends HookWidget {
   const ZoomableChapterImage({
-    required this.imageUrl, required this.onPagingLockChanged, super.key,
+    required this.imageUrl,
+    required this.onPagingLockChanged,
+    super.key,
   });
 
   final String imageUrl;
@@ -508,7 +638,8 @@ class ZoomableChapterImage extends HookWidget {
 
 class ChapterImage extends HookWidget {
   const ChapterImage({
-    required this.imageUrl, super.key,
+    required this.imageUrl,
+    super.key,
     this.onBuilt,
     this.expand = false,
   });
