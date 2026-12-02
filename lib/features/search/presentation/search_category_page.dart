@@ -1,4 +1,5 @@
 import 'package:comics/features/catalog/presentation/comic_catalog_page.dart';
+import 'package:comics/shared/presentation/theme/app_theme.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -156,12 +157,8 @@ Color comicCategoryColor({
     hash = (hash * 0x01000193) & 0xFFFFFFFF;
   }
 
-  final hue = (hash * 0.618033988749895 * 360) % 360;
-  return CupertinoDynamicColor.withBrightness(
-    color: HSLColor.fromAHSL(1, hue, .58, .74).toColor(),
-    darkColor: HSLColor.fromAHSL(1, hue, .58, .74).toColor(),
-    // darkColor: HSLColor.fromAHSL(1, hue, .52, .3).toColor(),
-  ).resolveFrom(context);
+  return AppTheme.categorySurfaces[hash % AppTheme.categorySurfaces.length]
+      .resolveFrom(context);
 }
 
 class ComicCategoryCard extends StatelessWidget {

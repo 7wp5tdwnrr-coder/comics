@@ -130,23 +130,23 @@ class MainNavigationPage extends HookConsumerWidget {
                 selectedIconColor: CupertinoColors.label.resolveFrom(context),
                 unselectedIconColor: CupertinoColors.label.resolveFrom(context),
                 tabs: [
-                  const GlassTab(
-                    icon: Icon(CupertinoIcons.house),
-                    activeIcon: Icon(CupertinoIcons.house_fill),
+                  GlassTab(
+                    icon: const Icon(CupertinoIcons.house),
+                    activeIcon: const Icon(CupertinoIcons.house_fill),
                     label: '首页',
-                    glowColor: Color(0xFFFF5A5F),
+                    glowColor: CupertinoTheme.of(context).primaryColor,
                   ),
-                  const GlassTab(
-                    icon: Icon(CupertinoIcons.chart_bar),
-                    activeIcon: Icon(CupertinoIcons.chart_bar_fill),
+                  GlassTab(
+                    icon: const Icon(CupertinoIcons.chart_bar),
+                    activeIcon: const Icon(CupertinoIcons.chart_bar_fill),
                     label: '排行',
-                    glowColor: Color(0xFF8B5CF6),
+                    glowColor: CupertinoTheme.of(context).primaryColor,
                   ),
-                  const GlassTab(
-                    icon: Icon(CupertinoIcons.book),
-                    activeIcon: Icon(CupertinoIcons.book_fill),
+                  GlassTab(
+                    icon: const Icon(CupertinoIcons.book),
+                    activeIcon: const Icon(CupertinoIcons.book_fill),
                     label: '书架',
-                    glowColor: Color(0xFF5C9AF6),
+                    glowColor: CupertinoTheme.of(context).primaryColor,
                   ),
                 ],
               ),

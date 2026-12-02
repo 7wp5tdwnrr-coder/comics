@@ -3,6 +3,7 @@ import 'package:comics/copy_manga/copy_manga.dart';
 import 'package:comics/features/comic/presentation/comic_author_names.dart';
 import 'package:comics/features/comic/presentation/comic_detail_page.dart';
 import 'package:comics/features/ranking/presentation/comic_ranking_period.dart';
+import 'package:comics/shared/presentation/theme/app_theme.dart';
 import 'package:comics/shared/presentation/widgets/cached_image_feedback.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart';
@@ -260,7 +261,9 @@ class HorizontalComicSection<T> extends HookWidget {
 
 class MoreComicsCard extends StatelessWidget {
   const MoreComicsCard({
-    required this.sectionTitle, required this.onTap, super.key,
+    required this.sectionTitle,
+    required this.onTap,
+    super.key,
   });
 
   final String sectionTitle;
@@ -509,7 +512,7 @@ class ContentStateSliver extends StatelessWidget {
     : icon = CupertinoIcons.circle,
       title = '正在加载',
       message = '正在获取内容，请稍候',
-      iconColor = const Color(0xFFFF5A5F),
+      iconColor = AppTheme.vermilion,
       loading = true,
       onRetry = null;
 
@@ -524,7 +527,7 @@ class ContentStateSliver extends StatelessWidget {
       icon: presentation.$1,
       title: presentation.$2,
       message: presentation.$3,
-      iconColor: const Color(0xFF8B5CF6),
+      iconColor: AppTheme.vermilion,
       loading: false,
       onRetry: onRetry,
     );
@@ -545,7 +548,7 @@ class ContentStateSliver extends StatelessWidget {
     required this.title,
     required this.message,
     super.key,
-  }) : iconColor = const Color(0xFFFF5A5F),
+  }) : iconColor = AppTheme.vermilion,
        loading = false,
        onRetry = null;
 
@@ -572,7 +575,11 @@ class ContentStateSliver extends StatelessWidget {
                         color: CupertinoTheme.of(context).primaryColor,
                       ),
                     )
-                  : Icon(icon, size: 48, color: iconColor),
+                  : Icon(
+                      icon,
+                      size: 48,
+                      color: CupertinoDynamicColor.resolve(iconColor, context),
+                    ),
               const SizedBox(height: 8),
               Text(
                 title,
