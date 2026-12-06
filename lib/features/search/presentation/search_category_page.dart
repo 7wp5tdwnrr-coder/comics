@@ -1,11 +1,15 @@
 import 'package:comics/features/catalog/presentation/comic_catalog_page.dart';
+import 'package:comics/shared/presentation/theme/app_theme.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 class SearchCategoryPage extends StatelessWidget {
   const SearchCategoryPage({
-    required this.titleController, required this.onDismiss, super.key,
+    required this.titleController,
+    required this.onDismiss,
+    super.key,
   });
 
   final GlassLargeTitleController titleController;
@@ -29,28 +33,23 @@ class SearchCategoryPage extends StatelessWidget {
         topEdgeFadeExtent: 64,
         bottomEdgeFadeExtent: 64,
         headerScrollController: titleController.scrollController,
-        body: CustomScrollView(
+        body: PaneScrollView(
           controller: titleController.scrollController,
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
           slivers: [
             GlassLargeTitle(
               text: '搜索',
               controller: titleController,
-              padding: EdgeInsets.fromLTRB(
-                16,
-                MediaQuery.paddingOf(context).top + 16,
-                16,
-                8,
+              padding: EdgeInsets.only(
+                top: MediaQuery.paddingOf(context).top + 16,
+                bottom: 8,
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+              padding: const EdgeInsets.only(bottom: 120),
               sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 230,
+                  crossAxisSpacing: PaneGrid.columnSpacing,
                   mainAxisSpacing: 12,
                   childAspectRatio: 1.65,
                 ),
@@ -154,17 +153,16 @@ Color comicCategoryColor({
     hash = (hash * 0x01000193) & 0xFFFFFFFF;
   }
 
-  final hue = (hash * 0.618033988749895 * 360) % 360;
-  return CupertinoDynamicColor.withBrightness(
-    color: HSLColor.fromAHSL(1, hue, .58, .74).toColor(),
-    darkColor: HSLColor.fromAHSL(1, hue, .58, .74).toColor(),
-    // darkColor: HSLColor.fromAHSL(1, hue, .52, .3).toColor(),
-  ).resolveFrom(context);
+  return AppTheme.categorySurfaces[hash % AppTheme.categorySurfaces.length]
+      .resolveFrom(context);
 }
 
 class ComicCategoryCard extends StatelessWidget {
   const ComicCategoryCard({
-    required this.name, required this.slug, required this.color, super.key,
+    required this.name,
+    required this.slug,
+    required this.color,
+    super.key,
   });
 
   final String name;
@@ -184,7 +182,10 @@ class ComicCategoryCard extends StatelessWidget {
         child: Container(
           color: color,
           alignment: Alignment.bottomLeft,
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 8,
+            vertical: 8,
+          ),
           child: GlassContainer(
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: 12,

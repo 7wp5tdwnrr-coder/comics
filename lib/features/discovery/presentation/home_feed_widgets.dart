@@ -3,15 +3,16 @@ import 'package:comics/copy_manga/copy_manga.dart';
 import 'package:comics/features/comic/presentation/comic_author_names.dart';
 import 'package:comics/features/comic/presentation/comic_detail_page.dart';
 import 'package:comics/features/ranking/presentation/comic_ranking_period.dart';
+import 'package:comics/shared/presentation/theme/app_theme.dart';
 import 'package:comics/shared/presentation/widgets/cached_image_feedback.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:dio/dio.dart';
+import 'package:duo_kit/duo_kit.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'home_featured_ads.dart';
-
-const horizontalPadding = 20.0;
 
 class HomeFeedContent extends StatelessWidget {
   const HomeFeedContent({
@@ -29,73 +30,160 @@ class HomeFeedContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final safe = MediaQuery.paddingOf(context);
+        final wide =
+            constraints.crossAxisExtent - safe.horizontal >= 600 &&
+            MediaQuery.sizeOf(context).shortestSide >= 600;
+        final division = FoldGeometry.of(context).division;
+        final fold = division?.axis == Axis.vertical ? division!.bounds : null;
+        final featured = data.recommended.list
+            .map((item) => item.comic)
+            .toList(growable: false);
+        return SliverSafeArea(
+          top: wide || fold != null,
+          bottom: false,
+          sliver: fold == null
+              ? buildFeed(wide: wide, featured: featured)
+              : SliverCrossAxisGroup(
+                  slivers: [
+                    SliverConstrainedCrossAxis(
+                      maxExtent: fold.left - safe.left,
+                      sliver: SliverMainAxisGroup(
+                        slivers: [
+                          HomeFeaturedAds(comics: featured, portrait: true),
+                          ...browseSections(wide: true),
+                          const SliverToBoxAdapter(child: SizedBox(height: 92)),
+                        ],
+                      ),
+                    ),
+                    if (fold.width > 0)
+                      SliverConstrainedCrossAxis(
+                        maxExtent: fold.width,
+                        sliver: const SliverToBoxAdapter(
+                          child: SizedBox.shrink(),
+                        ),
+                      ),
+                    SliverCrossAxisExpanded(
+                      flex: 1,
+                      sliver: SliverMainAxisGroup(
+                        slivers: [
+                          hotSection(wide: true),
+                          ...rankSections(wide: true),
+                          const SliverToBoxAdapter(child: SizedBox(height: 92)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+
+  Widget buildFeed({required bool wide, required List<HomeComicDto> featured}) {
     return SliverMainAxisGroup(
       slivers: [
-        HomeFeaturedAds(
-          comics: data.recommended.list
-              .map((item) => item.comic)
-              .toList(growable: false),
-        ),
-        HorizontalComicSection<HomeUpdateDto>(
-          title: '热门更新',
-          comics: data.hot,
-          comicIdOf: (item) => item.comic.pathWord,
-          comicNameOf: (item) => item.comic.name,
-          comicCoverOf: (item) => item.comic.cover,
-          comicAuthorsOf: (item) => item.comic.authors,
-        ),
-        HorizontalComicSection<HomeUpdateDto>(
-          title: '全新上架',
-          comics: data.latest,
-          comicIdOf: (item) => item.comic.pathWord,
-          comicNameOf: (item) => item.comic.name,
-          comicCoverOf: (item) => item.comic.cover,
-          comicAuthorsOf: (item) => item.comic.authors,
-          onTitleTap: onNewReleaseTap,
-        ),
-        HorizontalComicSection<HomeComicDto>(
-          title: '已完结',
-          comics: data.finished.list,
-          comicIdOf: (item) => item.pathWord,
-          comicNameOf: (item) => item.name,
-          comicCoverOf: (item) => item.cover,
-          comicAuthorsOf: (item) => item.authors,
-          onTitleTap: onFinishedTap,
-        ),
-        HorizontalComicSection<HomeRankItemDto>(
-          title: '日榜',
-          comics: data.rankDay.list,
-          comicIdOf: (item) => item.comic.pathWord,
-          comicNameOf: (item) => item.comic.name,
-          comicCoverOf: (item) => item.comic.cover,
-          comicAuthorsOf: (item) => item.comic.authors,
-          badgeOf: (item) => '${item.sort}',
-          onTitleTap: () => onRankingPeriodSelected(ComicRankingPeriod.day),
-        ),
-        HorizontalComicSection<HomeRankItemDto>(
-          title: '周榜',
-          comics: data.rankWeek.list,
-          comicIdOf: (item) => item.comic.pathWord,
-          comicNameOf: (item) => item.comic.name,
-          comicCoverOf: (item) => item.comic.cover,
-          comicAuthorsOf: (item) => item.comic.authors,
-          badgeOf: (item) => '${item.sort}',
-          onTitleTap: () => onRankingPeriodSelected(ComicRankingPeriod.week),
-        ),
-        HorizontalComicSection<HomeRankItemDto>(
-          title: '月榜',
-          comics: data.rankMonth.list,
-          comicIdOf: (item) => item.comic.pathWord,
-          comicNameOf: (item) => item.comic.name,
-          comicCoverOf: (item) => item.comic.cover,
-          comicAuthorsOf: (item) => item.comic.authors,
-          badgeOf: (item) => '${item.sort}',
-          onTitleTap: () => onRankingPeriodSelected(ComicRankingPeriod.month),
-        ),
+        if (wide && featured.isNotEmpty && data.hot.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.only(
+              left: PaneGrid.columnSpacing,
+              top: PaneGrid.columnSpacing,
+            ),
+            sliver: SliverCrossAxisGroup(
+              slivers: [
+                SliverConstrainedCrossAxis(
+                  maxExtent: 192,
+                  sliver: HomeFeaturedAds(comics: featured, portrait: true),
+                ),
+                SliverCrossAxisExpanded(
+                  flex: 1,
+                  sliver: hotSection(wide: true),
+                ),
+              ],
+            ),
+          )
+        else ...[
+          HomeFeaturedAds(comics: featured, portrait: wide),
+          hotSection(wide: wide),
+        ],
+        ...browseSections(wide: wide),
+        ...rankSections(wide: wide),
         const SliverToBoxAdapter(child: SizedBox(height: 92)),
       ],
     );
   }
+
+  List<Widget> browseSections({required bool wide}) => [
+    HorizontalComicSection<HomeUpdateDto>(
+      wide: wide,
+      title: '全新上架',
+      comics: data.latest,
+      comicIdOf: (item) => item.comic.pathWord,
+      comicNameOf: (item) => item.comic.name,
+      comicCoverOf: (item) => item.comic.cover,
+      comicAuthorsOf: (item) => item.comic.authors,
+      onTitleTap: onNewReleaseTap,
+    ),
+    HorizontalComicSection<HomeComicDto>(
+      wide: wide,
+      title: '已完结',
+      comics: data.finished.list,
+      comicIdOf: (item) => item.pathWord,
+      comicNameOf: (item) => item.name,
+      comicCoverOf: (item) => item.cover,
+      comicAuthorsOf: (item) => item.authors,
+      onTitleTap: onFinishedTap,
+    ),
+  ];
+
+  List<Widget> rankSections({required bool wide}) => [
+    HorizontalComicSection<HomeRankItemDto>(
+      wide: wide,
+      title: '日榜',
+      comics: data.rankDay.list,
+      comicIdOf: (item) => item.comic.pathWord,
+      comicNameOf: (item) => item.comic.name,
+      comicCoverOf: (item) => item.comic.cover,
+      comicAuthorsOf: (item) => item.comic.authors,
+      badgeOf: (item) => '${item.sort}',
+      onTitleTap: () => onRankingPeriodSelected(ComicRankingPeriod.day),
+    ),
+    HorizontalComicSection<HomeRankItemDto>(
+      wide: wide,
+      title: '周榜',
+      comics: data.rankWeek.list,
+      comicIdOf: (item) => item.comic.pathWord,
+      comicNameOf: (item) => item.comic.name,
+      comicCoverOf: (item) => item.comic.cover,
+      comicAuthorsOf: (item) => item.comic.authors,
+      badgeOf: (item) => '${item.sort}',
+      onTitleTap: () => onRankingPeriodSelected(ComicRankingPeriod.week),
+    ),
+    HorizontalComicSection<HomeRankItemDto>(
+      wide: wide,
+      title: '月榜',
+      comics: data.rankMonth.list,
+      comicIdOf: (item) => item.comic.pathWord,
+      comicNameOf: (item) => item.comic.name,
+      comicCoverOf: (item) => item.comic.cover,
+      comicAuthorsOf: (item) => item.comic.authors,
+      badgeOf: (item) => '${item.sort}',
+      onTitleTap: () => onRankingPeriodSelected(ComicRankingPeriod.month),
+    ),
+  ];
+
+  Widget hotSection({required bool wide}) =>
+      HorizontalComicSection<HomeUpdateDto>(
+        wide: wide,
+        title: '热门更新',
+        comics: data.hot,
+        comicIdOf: (item) => item.comic.pathWord,
+        comicNameOf: (item) => item.comic.name,
+        comicCoverOf: (item) => item.comic.cover,
+        comicAuthorsOf: (item) => item.comic.authors,
+      );
 }
 
 class HorizontalComicSection<T> extends HookWidget {
@@ -109,6 +197,7 @@ class HorizontalComicSection<T> extends HookWidget {
     super.key,
     this.badgeOf,
     this.onTitleTap,
+    this.wide = false,
   });
 
   final String title;
@@ -119,6 +208,7 @@ class HorizontalComicSection<T> extends HookWidget {
   final List<NamedPathDto> Function(T) comicAuthorsOf;
   final String? Function(T)? badgeOf;
   final VoidCallback? onTitleTap;
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
@@ -130,13 +220,9 @@ class HorizontalComicSection<T> extends HookWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onTitleTap,
-            child: Padding(
-              padding: const EdgeInsets.only(
-                left: 20,
-                right: 20,
-                bottom: 8,
-                top: 12,
-              ),
+            child: PanePadding(
+              bottom: 8,
+              top: 12,
               child: Row(
                 children: [
                   Text(
@@ -164,103 +250,150 @@ class HorizontalComicSection<T> extends HookWidget {
         ),
         SliverToBoxAdapter(
           child: SizedBox(
-            height: 300,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: horizontalPadding,
-              ),
-              child: PageView.builder(
-                key: PageStorageKey('PageView-$title'),
-                controller: pageController,
-                clipBehavior: Clip.none,
-                padEnds: false,
-                physics: const LeadingAlignedPagePhysics(viewportFraction: .77),
-                itemCount: comics.length + 1,
-                itemBuilder: (context, index) {
-                  if (index == comics.length) {
-                    if (onTitleTap == null) {
-                      return const EndOfCarouselCard();
-                    }
-                    return MoreComicsCard(
-                      sectionTitle: title,
-                      onTap: onTitleTap!,
-                    );
-                  }
-
-                  final comic = comics[index];
-                  final comicId = comicIdOf(comic);
-                  final comicName = comicNameOf(comic);
-                  final comicCover = comicCoverOf(comic);
-                  final authorText = comicAuthorNames(
-                    authors: comicAuthorsOf(comic),
-                  );
-
-                  return AnimatedBuilder(
-                    animation: pageController,
-                    builder: (context, child) {
-                      final page = pageController.hasClients
-                          ? pageController.page ?? 0
-                          : 0.0;
-                      final distance = (page - index).abs().clamp(0.0, 1.0);
-
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 14, bottom: 12),
-                        child: Transform.scale(
-                          alignment: Alignment.centerLeft,
-                          scale: 1 - distance * .1,
-                          child: Opacity(
-                            opacity: 1 - distance * .18,
-                            child: child,
-                          ),
-                        ),
-                      );
-                    },
-                    child: ComicCoverCard(
-                      cover: comicCover,
-                      name: comicName,
-                      author: authorText,
-                      badge: badgeOf?.call(comic),
-                      onTap: (heroTag) async {
-                        final page = pageController.hasClients
-                            ? pageController.page ?? 0
-                            : 0.0;
-                        final isLeading = (page - index).abs() < .01;
-
-                        if (!isLeading) {
-                          await pageController.animateToPage(
-                            index,
-                            duration: const Duration(milliseconds: 350),
-                            curve: Curves.easeOutCubic,
-                          );
-                          return;
-                        }
-
-                        if (comicId.isEmpty) return;
-                        Navigator.of(context).push(
-                          CupertinoPageRoute(
-                            builder: (_) => ComicDetailPage(
-                              heroTag: heroTag,
-                              comicId: comicId,
-                              cover: comicCover,
+            height: wide ? (comics.isEmpty ? 0 : 240) : 300,
+            child: PanePadding(
+              child: wide
+                  ? ListView.separated(
+                      key: PageStorageKey('home-shelf-$title'),
+                      padding: EdgeInsets.zero,
+                      scrollDirection: Axis.horizontal,
+                      itemCount: comics.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(width: PaneGrid.columnSpacing),
+                      itemBuilder: (context, index) {
+                        final comic = comics[index];
+                        return SizedBox(
+                          width: 160,
+                          child: ComicCoverCard(
+                            cover: comicCoverOf(comic),
+                            name: comicNameOf(comic),
+                            author: comicAuthorNames(
+                              authors: comicAuthorsOf(comic),
+                            ),
+                            badge: badgeOf?.call(comic),
+                            onTap: (tag) => openComic(
+                              context: context,
+                              comic: comic,
+                              heroTag: tag,
                             ),
                           ),
                         );
                       },
+                    )
+                  : PageView.builder(
+                      key: PageStorageKey('PageView-$title'),
+                      controller: pageController,
+                      clipBehavior: Clip.hardEdge,
+                      padEnds: false,
+                      physics: const LeadingAlignedPagePhysics(
+                        viewportFraction: .77,
+                      ),
+                      itemCount: comics.length + 1,
+                      itemBuilder: (context, index) {
+                        if (index == comics.length) {
+                          if (onTitleTap == null) {
+                            return const EndOfCarouselCard();
+                          }
+                          return MoreComicsCard(
+                            sectionTitle: title,
+                            onTap: onTitleTap!,
+                          );
+                        }
+
+                        final comic = comics[index];
+                        final comicName = comicNameOf(comic);
+                        final comicCover = comicCoverOf(comic);
+                        final authorText = comicAuthorNames(
+                          authors: comicAuthorsOf(comic),
+                        );
+
+                        return AnimatedBuilder(
+                          animation: pageController,
+                          builder: (context, child) {
+                            final page = pageController.hasClients
+                                ? pageController.page ?? 0
+                                : 0.0;
+                            final distance = (page - index).abs().clamp(
+                              0.0,
+                              1.0,
+                            );
+
+                            return Padding(
+                              padding: const EdgeInsets.only(
+                                right: PaneGrid.columnSpacing,
+                                bottom: 12,
+                              ),
+                              child: Transform.scale(
+                                alignment: Alignment.centerLeft,
+                                scale: 1 - distance * .1,
+                                child: Opacity(
+                                  opacity: 1 - distance * .18,
+                                  child: child,
+                                ),
+                              ),
+                            );
+                          },
+                          child: ComicCoverCard(
+                            cover: comicCover,
+                            name: comicName,
+                            author: authorText,
+                            badge: badgeOf?.call(comic),
+                            onTap: (heroTag) async {
+                              final page = pageController.hasClients
+                                  ? pageController.page ?? 0
+                                  : 0.0;
+                              final isLeading = (page - index).abs() < .01;
+
+                              if (!isLeading) {
+                                await pageController.animateToPage(
+                                  index,
+                                  duration: const Duration(milliseconds: 350),
+                                  curve: Curves.easeOutCubic,
+                                );
+                                return;
+                              }
+
+                              openComic(
+                                context: context,
+                                comic: comic,
+                                heroTag: heroTag,
+                              );
+                            },
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
             ),
           ),
         ),
       ],
     );
   }
+
+  void openComic({
+    required BuildContext context,
+    required T comic,
+    required Object heroTag,
+  }) {
+    final comicId = comicIdOf(comic);
+    if (comicId.isEmpty) return;
+    Navigator.of(context).push(
+      CupertinoPageRoute(
+        builder: (_) => ComicDetailPage(
+          heroTag: heroTag,
+          comicId: comicId,
+          cover: comicCoverOf(comic),
+        ),
+      ),
+    );
+  }
 }
 
 class MoreComicsCard extends StatelessWidget {
   const MoreComicsCard({
-    required this.sectionTitle, required this.onTap, super.key,
+    required this.sectionTitle,
+    required this.onTap,
+    super.key,
   });
 
   final String sectionTitle;
@@ -369,8 +502,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: horizontalPadding),
+      child: PanePadding(
         child: Row(
           children: [
             Text(
@@ -464,9 +596,15 @@ class ComicCoverCard extends HookWidget {
                 left: 4,
                 right: 4,
                 bottom: 4,
-                child: GlassContainer(
-                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
-                  shape: const LiquidRoundedSuperellipse(borderRadius: 26),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppTheme.coverCaption,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -476,7 +614,7 @@ class ComicCoverCard extends HookWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color.fromARGB(255, 255, 255, 255),
+                          color: AppTheme.coverTitle,
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                         ),
@@ -486,7 +624,7 @@ class ComicCoverCard extends HookWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color.fromARGB(153, 235, 235, 245),
+                          color: AppTheme.coverAuthor,
                           fontSize: 11,
                         ),
                       ),
@@ -509,7 +647,7 @@ class ContentStateSliver extends StatelessWidget {
     : icon = CupertinoIcons.circle,
       title = '正在加载',
       message = '正在获取内容，请稍候',
-      iconColor = const Color(0xFFFF5A5F),
+      iconColor = AppTheme.vermilion,
       loading = true,
       onRetry = null;
 
@@ -524,7 +662,7 @@ class ContentStateSliver extends StatelessWidget {
       icon: presentation.$1,
       title: presentation.$2,
       message: presentation.$3,
-      iconColor: const Color(0xFF8B5CF6),
+      iconColor: AppTheme.vermilion,
       loading: false,
       onRetry: onRetry,
     );
@@ -545,7 +683,7 @@ class ContentStateSliver extends StatelessWidget {
     required this.title,
     required this.message,
     super.key,
-  }) : iconColor = const Color(0xFFFF5A5F),
+  }) : iconColor = AppTheme.vermilion,
        loading = false,
        onRetry = null;
 
@@ -559,6 +697,7 @@ class ContentStateSliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverFillRemaining(
+      hasScrollBody: false,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
@@ -572,7 +711,11 @@ class ContentStateSliver extends StatelessWidget {
                         color: CupertinoTheme.of(context).primaryColor,
                       ),
                     )
-                  : Icon(icon, size: 48, color: iconColor),
+                  : Icon(
+                      icon,
+                      size: 48,
+                      color: CupertinoDynamicColor.resolve(iconColor, context),
+                    ),
               const SizedBox(height: 8),
               Text(
                 title,

@@ -7,6 +7,7 @@ import 'package:comics/features/reader/presentation/chapter_reader_page.dart';
 import 'package:comics/features/reader/presentation/continue_reading_button.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
 import 'package:comics/shared/presentation/widgets/cached_image_feedback.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -16,15 +17,11 @@ import 'package:palette_generator/palette_generator.dart';
 import 'comic_chapter_list_page.dart';
 import 'comic_author_names.dart';
 
-final comicInfoProvider = FutureProvider
-    .family<ComicInfoResultDto, String>(
-      (ref, comicId) => ref.watch(comicsApiProvider).comicInfo(comicId: comicId),
-    );
+final comicInfoProvider = FutureProvider.family<ComicInfoResultDto, String>(
+  (ref, comicId) => ref.watch(comicsApiProvider).comicInfo(comicId: comicId),
+);
 
-final comicLibraryItemProvider = StreamProvider.family((
-  ref,
-  String pathWord,
-) {
+final comicLibraryItemProvider = StreamProvider.family((ref, String pathWord) {
   return ref.watch(libraryDatabaseProvider).watchComic(pathWord: pathWord);
 });
 
@@ -49,6 +46,15 @@ final comicDetailToolbarIconColorProvider = FutureProvider.family((
   );
   return palette.dominantColor?.bodyTextColor.withAlpha(255);
 });
+
+bool hasStripTheme({required ComicInfoDto comic}) => comic.themes.any(
+  (theme) =>
+      const {'条漫', '條漫', 'webtoon'}.contains(theme.name.trim().toLowerCase()) ||
+      const {
+        'tiaoman',
+        'webtoon',
+      }.contains(theme.pathWord.trim().toLowerCase()),
+);
 
 class ComicDetailPage extends HookConsumerWidget {
   const ComicDetailPage({
@@ -154,6 +160,7 @@ class ComicDetailPage extends HookConsumerWidget {
                     CupertinoPageRoute(
                       builder: (_) => ChapterReaderPage(
                         comicId: detail.comic.pathWord,
+                        hasStripTheme: hasStripTheme(comic: detail.comic),
                         comicName: detail.comic.name,
                         comicCover: detail.comic.cover,
                         comicAuthor: comicAuthorNames(
@@ -204,7 +211,9 @@ class ComicDetailPage extends HookConsumerWidget {
               return SliverToBoxAdapter(
                 child: ClipRect(
                   child: SizedBox(
-                    height: 500,
+                    height: (constraints.viewportMainAxisExtent * .55)
+                        .clamp(120.0, 500.0)
+                        .toDouble(),
                     child: Transform.translate(
                       offset: Offset(0, constraints.scrollOffset * .5),
                       child: Hero(
@@ -238,16 +247,12 @@ class ComicDetailPage extends HookConsumerWidget {
                       constraints: BoxConstraints(
                         minHeight: constraints.viewportMainAxisExtent,
                       ),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          24,
-                          24,
-                          24,
-                          latestProgressState.when(
-                            data: (progress) => progress == null ? 32 : 120,
-                            loading: () => 32,
-                            error: (error, stackTrace) => 32,
-                          ),
+                      child: PanePadding(
+                        top: 24,
+                        bottom: latestProgressState.when(
+                          data: (progress) => progress == null ? 32 : 120,
+                          loading: () => 32,
+                          error: (error, stackTrace) => 32,
                         ),
                         child: Column(
                           spacing: 8,
@@ -361,6 +366,9 @@ class ComicDetailPage extends HookConsumerWidget {
                                       CupertinoPageRoute(
                                         builder: (_) => ComicChapterListPage(
                                           comicId: comicId,
+                                          hasStripTheme: hasStripTheme(
+                                            comic: comic,
+                                          ),
                                           comicName: comic.name,
                                           comicCover: comic.cover,
                                           comicAuthor: comicAuthorNames(

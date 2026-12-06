@@ -6,6 +6,7 @@ import 'package:comics/features/reader/presentation/continue_reading_button.dart
 import 'package:comics/shared/presentation/hooks/glass_large_title_hook.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
 import 'package:comics/shared/presentation/widgets/cupertino_paging_sliver_view.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -14,8 +15,11 @@ import 'package:riverpod_paging_utils/riverpod_paging_utils.dart';
 typedef ComicChapterListQuery = ({String comicId, String groupPathWord});
 typedef ComicGroupProgressKey = ({String comicPathWord, String groupPathWord});
 
-final comicGroupProgressProvider = StreamProvider
-    .family<ComicReadingProgress?, ComicGroupProgressKey>((ref, key) {
+final comicGroupProgressProvider =
+    StreamProvider.family<ComicReadingProgress?, ComicGroupProgressKey>((
+      ref,
+      key,
+    ) {
       return ref
           .watch(libraryDatabaseProvider)
           .watchGroupProgress(
@@ -24,11 +28,11 @@ final comicGroupProgressProvider = StreamProvider
           );
     });
 
-final comicChapterProgressesProvider = StreamProvider
-    .family<Map<String, ComicReadingProgress>, ComicGroupProgressKey>((
-      ref,
-      key,
-    ) {
+final comicChapterProgressesProvider =
+    StreamProvider.family<
+      Map<String, ComicReadingProgress>,
+      ComicGroupProgressKey
+    >((ref, key) {
       return ref
           .watch(libraryDatabaseProvider)
           .watchChapterProgresses(
@@ -37,15 +41,14 @@ final comicChapterProgressesProvider = StreamProvider
           );
     });
 
-final comicChapterListProvider = AsyncNotifierProvider
-    .family<
+final comicChapterListProvider =
+    AsyncNotifierProvider.family<
       ComicChapterListNotifier,
       PagePagingData<ChapterDto>,
       ComicChapterListQuery
     >(ComicChapterListNotifier.new);
 
-class ComicChapterListNotifier
-    extends AsyncNotifier<PagePagingData<ChapterDto>>
+class ComicChapterListNotifier extends AsyncNotifier<PagePagingData<ChapterDto>>
     with PagePagingNotifierMixin<ChapterDto> {
   ComicChapterListNotifier(this.query);
 
@@ -58,12 +61,14 @@ class ComicChapterListNotifier
   @override
   Future<PagePagingData<ChapterDto>> fetch({required int page}) async {
     final offset = (page - 1) * pageSize;
-    final result = await ref.read(comicsApiProvider).chapters(
-      comicId: query.comicId,
-      groupId: query.groupPathWord,
-      limit: pageSize,
-      offset: offset,
-    );
+    final result = await ref
+        .read(comicsApiProvider)
+        .chapters(
+          comicId: query.comicId,
+          groupId: query.groupPathWord,
+          limit: pageSize,
+          offset: offset,
+        );
     return PagePagingData(
       items: result.list,
       hasMore: offset + result.list.length < result.total,
@@ -75,6 +80,7 @@ class ComicChapterListNotifier
 class ComicChapterListPage extends HookConsumerWidget {
   const ComicChapterListPage({
     required this.comicId,
+    required this.hasStripTheme,
     required this.comicName,
     required this.comicCover,
     required this.comicAuthor,
@@ -84,6 +90,7 @@ class ComicChapterListPage extends HookConsumerWidget {
   });
 
   final String comicId;
+  final bool hasStripTheme;
   final String comicName;
   final String comicCover;
   final String comicAuthor;
@@ -142,6 +149,7 @@ class ComicChapterListPage extends HookConsumerWidget {
                 CupertinoPageRoute(
                   builder: (_) => ChapterReaderPage(
                     comicId: comicId,
+                    hasStripTheme: hasStripTheme,
                     comicName: comicName,
                     comicCover: comicCover,
                     comicAuthor: comicAuthor,
@@ -167,25 +175,20 @@ class ComicChapterListPage extends HookConsumerWidget {
         loading: () => null,
         error: (error, stackTrace) => null,
       ),
-      body: CustomScrollView(
+      body: PaneScrollView(
         controller: titleController.scrollController,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
         slivers: [
           GlassLargeTitle(
             text: groupName,
             controller: titleController,
-            padding: EdgeInsets.fromLTRB(
-              24,
-              MediaQuery.paddingOf(context).top + 56,
-              24,
-              8,
+            padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + 56,
+              bottom: 8,
             ),
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+              padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 comicName,
                 maxLines: 1,
@@ -214,7 +217,7 @@ class ComicChapterListPage extends HookConsumerWidget {
                   }
 
                   return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+                    padding: const EdgeInsets.only(bottom: 120),
                     sliver: SliverList.builder(
                       itemCount: widgetCount,
                       itemBuilder: (context, index) {
@@ -231,6 +234,7 @@ class ComicChapterListPage extends HookConsumerWidget {
                               CupertinoPageRoute(
                                 builder: (_) => ChapterReaderPage(
                                   comicId: comicId,
+                                  hasStripTheme: hasStripTheme,
                                   comicName: comicName,
                                   comicCover: comicCover,
                                   comicAuthor: comicAuthor,

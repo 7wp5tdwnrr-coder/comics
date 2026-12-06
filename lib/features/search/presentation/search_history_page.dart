@@ -2,6 +2,7 @@ import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
 import 'package:comics/features/library/data/library_database.dart';
 import 'package:comics/features/search/presentation/search_results_page.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -12,7 +13,9 @@ final searchHistoryProvider = StreamProvider((ref) {
 
 class SearchHistoryPage extends ConsumerWidget {
   const SearchHistoryPage({
-    required this.titleController, required this.onDismiss, super.key,
+    required this.titleController,
+    required this.onDismiss,
+    super.key,
   });
 
   final GlassLargeTitleController titleController;
@@ -36,20 +39,15 @@ class SearchHistoryPage extends ConsumerWidget {
         topEdgeFadeExtent: 64,
         bottomEdgeFadeExtent: 64,
         headerScrollController: titleController.scrollController,
-        body: CustomScrollView(
+        body: PaneScrollView(
           controller: titleController.scrollController,
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
           slivers: [
             GlassLargeTitle(
               text: '搜索',
               controller: titleController,
-              padding: EdgeInsets.fromLTRB(
-                24,
-                MediaQuery.paddingOf(context).top + 16,
-                24,
-                8,
+              padding: EdgeInsets.only(
+                top: MediaQuery.paddingOf(context).top + 16,
+                bottom: 8,
               ),
             ),
 
@@ -67,11 +65,9 @@ class SearchHistoryPage extends ConsumerWidget {
                     return SliverFillRemaining(
                       hasScrollBody: false,
                       child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          18,
-                          16,
-                          18,
-                          MediaQuery.paddingOf(context).bottom + 72,
+                        padding: EdgeInsets.only(
+                          top: 16,
+                          bottom: MediaQuery.paddingOf(context).bottom + 72,
                         ),
                         child: Align(
                           alignment: Alignment.bottomCenter,

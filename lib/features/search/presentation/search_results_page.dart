@@ -1,11 +1,12 @@
 import 'package:comics/copy_manga/copy_manga_api.dart';
 import 'package:comics/copy_manga/copy_manga_dto.dart';
-import 'package:comics/features/comic/presentation/comic_detail_page.dart';
+import 'package:comics/features/comic/presentation/comic_list_detail_page.dart';
 import 'package:comics/features/comic/presentation/comic_author_names.dart';
 import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
 import 'package:comics/shared/presentation/hooks/glass_large_title_hook.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
 import 'package:comics/shared/presentation/widgets/cupertino_paging_sliver_view.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -31,9 +32,7 @@ final comicSearchResultsProvider =
       ComicSearchResultsNotifier,
       PagePagingData<ComicDto>,
       ComicSearchQuery
-    >(
-      ComicSearchResultsNotifier.new,
-    );
+    >(ComicSearchResultsNotifier.new);
 
 class ComicSearchResultsNotifier extends AsyncNotifier<PagePagingData<ComicDto>>
     with PagePagingNotifierMixin<ComicDto> {
@@ -48,12 +47,14 @@ class ComicSearchResultsNotifier extends AsyncNotifier<PagePagingData<ComicDto>>
   @override
   Future<PagePagingData<ComicDto>> fetch({required int page}) async {
     final offset = (page - 1) * pageSize;
-    final result = await ref.read(comicsApiProvider).search(
-      limit: pageSize,
-      offset: offset,
-      query: query.query,
-      queryType: query.field.apiValue,
-    );
+    final result = await ref
+        .read(comicsApiProvider)
+        .search(
+          limit: pageSize,
+          offset: offset,
+          query: query.query,
+          queryType: query.field.apiValue,
+        );
     return PagePagingData(
       items: result.list,
       hasMore: offset + result.list.length < result.total,
@@ -62,13 +63,17 @@ class ComicSearchResultsNotifier extends AsyncNotifier<PagePagingData<ComicDto>>
   }
 }
 
-class SearchResultsPage extends HookConsumerWidget {
+class SearchResultsPage extends ComicListDetailPage {
   const SearchResultsPage({required this.query, super.key});
 
   final String query;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget buildList(
+    BuildContext context,
+    WidgetRef ref,
+    ValueChanged<ComicSelection> select,
+  ) {
     final queryType = useState(ComicSearchField.all);
     final titleController = useGlassLargeTitleController();
     final provider = comicSearchResultsProvider((
@@ -113,20 +118,15 @@ class SearchResultsPage extends HookConsumerWidget {
           ),
         ],
       ),
-      body: CustomScrollView(
+      body: PaneScrollView(
         controller: titleController.scrollController,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
         slivers: [
           GlassLargeTitle(
             text: query,
             controller: titleController,
-            padding: EdgeInsets.fromLTRB(
-              24,
-              MediaQuery.paddingOf(context).top + 44,
-              24,
-              8,
+            padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + 44,
+              bottom: 8,
             ),
           ),
           CupertinoPagingSliverView(
@@ -143,12 +143,12 @@ class SearchResultsPage extends HookConsumerWidget {
               }
 
               return SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+                padding: const EdgeInsets.only(top: 16, bottom: 32),
                 sliver: SliverGrid.builder(
                   itemCount: widgetCount,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 14,
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 230,
+                    crossAxisSpacing: PaneGrid.columnSpacing,
                     mainAxisSpacing: 20,
                     childAspectRatio: .61,
                   ),
@@ -163,15 +163,11 @@ class SearchResultsPage extends HookConsumerWidget {
                       name: comic.name,
                       author: comicAuthorNames(authors: comic.authors),
                       onTap: (heroTag) {
-                        Navigator.of(context).push(
-                          CupertinoPageRoute(
-                            builder: (routeContext) => ComicDetailPage(
-                              heroTag: heroTag,
-                              comicId: comic.pathWord,
-                              cover: comic.cover,
-                            ),
-                          ),
-                        );
+                        select((
+                          heroTag: heroTag,
+                          comicId: comic.pathWord,
+                          cover: comic.cover,
+                        ));
                       },
                     );
                   },

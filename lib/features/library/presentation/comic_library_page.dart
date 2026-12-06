@@ -1,8 +1,9 @@
-import 'package:comics/features/comic/presentation/comic_detail_page.dart';
+import 'package:comics/features/comic/presentation/comic_list_detail_page.dart';
 import 'package:comics/features/discovery/presentation/home_feed_widgets.dart';
 import 'package:comics/features/library/data/library_database.dart';
 import 'package:comics/shared/presentation/hooks/glass_large_title_hook.dart';
 import 'package:comics/shared/presentation/widgets/ambient_glow_background.dart';
+import 'package:comics/shared/presentation/widgets/pane_grid.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -13,11 +14,15 @@ final favoriteComicsProvider = StreamProvider((ref) {
   return ref.watch(libraryDatabaseProvider).watchFavoriteComics();
 });
 
-class ComicLibraryPage extends HookConsumerWidget {
+class ComicLibraryPage extends ComicListDetailPage {
   const ComicLibraryPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget buildList(
+    BuildContext context,
+    WidgetRef ref,
+    ValueChanged<ComicSelection> select,
+  ) {
     final titleController = useGlassLargeTitleController();
     return GlassScaffold(
       edgeToEdge: true,
@@ -41,21 +46,16 @@ class ComicLibraryPage extends HookConsumerWidget {
           ),
         ],
       ),
-      body: CustomScrollView(
+      body: PaneScrollView(
         controller: titleController.scrollController,
         key: const PageStorageKey('library-scroll'),
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
         slivers: [
           GlassLargeTitle(
             text: '书架',
             controller: titleController,
-            padding: EdgeInsets.fromLTRB(
-              16,
-              MediaQuery.paddingOf(context).top + 16,
-              16,
-              8,
+            padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + 16,
+              bottom: 8,
             ),
           ),
           ref
@@ -78,14 +78,14 @@ class ComicLibraryPage extends HookConsumerWidget {
                   }
 
                   return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 120),
+                    padding: const EdgeInsets.only(bottom: 120),
                     sliver: SliverGrid.builder(
                       itemCount: comics.length,
                       gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 230,
                             childAspectRatio: 328 / 422.0,
-                            crossAxisSpacing: 12,
+                            crossAxisSpacing: PaneGrid.columnSpacing,
                             mainAxisSpacing: 12,
                           ),
                       itemBuilder: (context, index) {
@@ -95,15 +95,11 @@ class ComicLibraryPage extends HookConsumerWidget {
                           name: item.comic.name,
                           author: item.comic.author,
                           onTap: (heroTag) {
-                            Navigator.of(context).push(
-                              CupertinoPageRoute(
-                                builder: (_) => ComicDetailPage(
-                                  heroTag: heroTag,
-                                  comicId: item.comic.pathWord,
-                                  cover: item.comic.cover,
-                                ),
-                              ),
-                            );
+                            select((
+                              heroTag: heroTag,
+                              comicId: item.comic.pathWord,
+                              cover: item.comic.cover,
+                            ));
                           },
                         );
                       },
