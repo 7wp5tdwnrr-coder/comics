@@ -110,6 +110,8 @@ flutter build ipa --release
 
 Android APK 输出到 `build/app/outputs/flutter-apk/`；iOS 未签名应用输出到 `build/ios/iphoneos/`，签名 IPA 输出到 `build/ios/ipa/`。仓库的发布工作流会将未签名 iOS 应用另行打包为 IPA。
 
+GitHub Actions 的触发方式、发行文件命名及发布顺序见 [编译与发布规范](.github/RELEASING.md)。
+
 ### 技术栈
 
 - **UI 框架** — Flutter / liquid_glass_widgets
