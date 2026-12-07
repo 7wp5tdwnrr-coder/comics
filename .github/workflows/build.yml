@@ -1,9 +1,6 @@
 name: Build Android and iOS
 
 on:
-  push:
-    tags:
-      - '*'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -20,22 +17,50 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: build-${{ inputs.release_tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
+  target:
+    name: Resolve build target
+    runs-on: ubuntu-latest
+    outputs:
+      checkout_ref: ${{ steps.target.outputs.checkout_ref }}
+      asset_version: ${{ steps.target.outputs.asset_version }}
+    steps:
+      - id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ -z "$RELEASE_TAG" ]]; then
+            echo "checkout_ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            echo "asset_version=build-${GITHUB_SHA:0:12}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$GITHUB_REF" != refs/heads/master || ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Publishing requires a vMAJOR.MINOR.PATCH release tag and a run from master." >&2
+            exit 1
+          fi
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null
+          echo "checkout_ref=refs/tags/$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "asset_version=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
   android:
     name: Build Android arm64 APK
+    needs: target
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.release_tag || github.ref }}
+          ref: ${{ needs.target.outputs.checkout_ref }}
+          persist-credentials: false
 
       - name: Set up Java
         uses: actions/setup-java@v6
@@ -57,7 +82,7 @@ jobs:
           cache: true
 
       - name: Get Flutter dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Configure Android release signing
         env:
@@ -97,6 +122,16 @@ jobs:
           fi
           echo "Verified release signing certificate SHA-256: $actual"
 
+      - name: Verify APK architecture and stage asset
+        env:
+          ASSET_VERSION: ${{ needs.target.outputs.asset_version }}
+        run: |
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          architectures=$(unzip -Z1 "$apk" | awk -F/ '/^lib\/[^/]+\/[^/]+\.so$/ {print $2}' | sort -u)
+          test "$architectures" = arm64-v8a
+          mkdir -p dist
+          cp "$apk" "dist/Comics-$ASSET_VERSION-arm64.apk"
+
       - name: Remove Android signing files
         if: always()
         run: rm -f "$RUNNER_TEMP/android-release.jks"
@@ -105,18 +140,20 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: comics-android-arm64
-          retention-days: 1
-          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
+          path: dist/Comics-*-arm64.apk
           if-no-files-found: error
 
   ios:
     name: Build unsigned iOS IPA
+    needs: target
     runs-on: macos-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.release_tag || github.ref }}
+          ref: ${{ needs.target.outputs.checkout_ref }}
+          persist-credentials: false
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -125,31 +162,36 @@ jobs:
           cache: true
 
       - name: Get Flutter dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Build iOS app without code signing
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-        run: flutter build ios --release --no-codesign --dart-define=SENTRY_DSN="$SENTRY_DSN"
+        run: flutter build ios --release --no-pub --no-codesign --dart-define=SENTRY_DSN="$SENTRY_DSN"
 
       - name: Package unsigned IPA
         working-directory: build/ios/iphoneos
+        env:
+          ASSET_VERSION: ${{ needs.target.outputs.asset_version }}
         run: |
-          mkdir -p Payload
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' Runner.app/Info.plist)
+          test "$(xcrun lipo -archs "Runner.app/$executable")" = arm64
+          mkdir Payload
           mv Runner.app Payload/
-          /usr/bin/zip -qr comics-ios-unsigned.ipa Payload
+          /usr/bin/zip -qry "Comics-$ASSET_VERSION-arm64.ipa" Payload
+          unzip -tq "Comics-$ASSET_VERSION-arm64.ipa"
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v7
         with:
           name: comics-ios-unsigned
-          retention-days: 1
-          path: build/ios/iphoneos/comics-ios-unsigned.ipa
+          retention-days: 7
+          path: build/ios/iphoneos/Comics-*-arm64.ipa
           if-no-files-found: error
 
   release:
     name: Publish GitHub Release
-    if: inputs.release_tag != '' || startsWith(github.ref, 'refs/tags/')
+    if: inputs.release_tag != ''
     needs:
       - android
       - ios
@@ -169,13 +211,12 @@ jobs:
           name: comics-ios-unsigned
           path: release
 
-      - name: Publish release with build artifacts
+      - name: Upload assets to the existing GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null; then
-            gh release upload "$RELEASE_TAG" release/* --clobber --repo "$GITHUB_REPOSITORY"
-          else
-            gh release create "$RELEASE_TAG" release/* --generate-notes --verify-tag --repo "$GITHUB_REPOSITORY"
-          fi
+          gh release upload "$RELEASE_TAG" \
+            "release/Comics-$RELEASE_TAG-arm64.apk" \
+            "release/Comics-$RELEASE_TAG-arm64.ipa" \
+            --clobber --repo "$GITHUB_REPOSITORY"
