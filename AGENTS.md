@@ -66,3 +66,7 @@
 - 新平台插件须核查 Android/iOS/macOS/Windows/Linux/Web 支持矩阵，仅修改实际目标平台。
 - 交付须含变更、依赖、生成物、已执行非 Dart/Flutter 检查及未执行的格式化/分析/测试/构建，并给出相应完整手动命令。
 - 生成代码时检查全部非生成 Dart 文件，删除可省略的显式类型/泛型及全部 `unawaited`。
+
+## 8. CI/CD
+
+- 修改构建、签名、安装包、Release Please 或合并发布顺序时，先读 [编译与发布规范](.github/RELEASING.md)。
