@@ -1,26 +1,18 @@
-# Codemagic 免费套餐（macOS 500 分钟/月）出未签名 ipa 的配置
-#
-# 用法：
-#   1. https://codemagic.io 用 GitHub 登录（免费）
-#   2. Add application -> 选你 fork 的 7wp5tdwnrr-coder/comics
-#   3. 它会自动读取本文件；点 Start new build
-#   4. 在构建产物的 Artifacts 里下载 comics-unsigned.ipa
-#
-# 产物未签名，用 Sideloadly（免费 Apple ID，7 天）或 TrollStore（iOS<=17.0）安装。
 workflows:
   ios-unsigned:
     name: iOS unsigned IPA
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      flutter: 3.47.9
+      flutter: stable
       xcode: latest
       cocoapods: default
-      vars:
-        BUNDLE_ID: com.halifox.comics
     scripts:
-      - name: Flutter version
-        script: flutter --version
+      - name: Toolchain
+        script: |
+          flutter --version
+          xcodebuild -version
+          pod --version
       - name: Get packages
         script: flutter pub get
       - name: Build iOS without codesign
@@ -38,11 +30,3 @@ workflows:
           ls -lh comics-unsigned.ipa
     artifacts:
       - comics-unsigned.ipa
-    publishing:
-      # 这里不做自动发布，只把产物放进构建页的 Artifacts
-      email:
-        recipients:
-          - your@email.com
-        notify:
-          success: false
-          failure: false
