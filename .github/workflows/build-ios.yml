@@ -1,36 +1,38 @@
-﻿# 鍦?GitHub 鐨?macOS runner 涓婃墦鍑烘湭绛惧悕 IPA
+# Build an unsigned iOS IPA on a macOS runner.
 #
-# 鐢ㄦ硶锛?#   1. fork 杩欎釜浠撳簱鍒颁綘鑷繁鐨勮处鍙凤紙Actions 涓嶈兘璺戝湪鍒汉鐨勪粨搴撻噷锛?#   2. 鎶婃湰鏂囦欢鏀惧埌 fork 鐨?.github/workflows/ 涓?#   3. Actions 椤甸潰鐐?"build-ios-ipa" 鈫?Run workflow
-#   4. 璺戝畬鍦?Artifacts 閲屼笅杞?comics-unsigned.ipa
+# fork this repo to your own account, enable Actions, then:
+#   Actions -> build-ios-ipa -> Run workflow
+# The artifact "comics-ipa" contains comics-unsigned.ipa.
 #
-# 浜х墿鏄€屾湭绛惧悕銆嶇殑 IPA锛屽畨瑁呮椂闇€瑕佺敤鑷繁鐨勮瘉涔︾涓€閬嶏細
-#   - Windows/Mac 鐢?Sideloadly锛堝厤璐?Apple ID 绛撅紝7 澶╂湁鏁堬級
-#   - iOS 17.0 鍙婁互涓嬭繕鍙互鐢?TrollStore 鐩存帴瑁咃紝涓嶈繃鏈?name: build-ios-ipa
+# The IPA is UNSIGNED. Sign it with Sideloadly (free Apple ID, 7 days)
+# or install with TrollStore on iOS <= 17.0.
+name: build-ios-ipa
 
 on:
   workflow_dispatch:
 
 jobs:
   build:
-    # macOS 14 = Xcode 15.x锛汧lutter 3.47.9 鍦ㄨ繖濂楃粍鍚堜笂鏄獙璇佽繃鐨?    runs-on: macos-13
+    runs-on: macos-13
     timeout-minutes: 60
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: 瀹夎 Flutter
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          # 涓嶈兘鍗囧埌 3.50.x锛氫粨搴撶殑 Gradle 9.1.0 浣庝簬瀹冨 Android 鐨勮姹傦紱
-          # 鑰?iOS 渚ц窡杩欎釜鏃犲叧锛屼絾涓轰簡鍜屽凡浜や粯鐨?APK 淇濇寔鍚屼竴浠?Dart 杩愯鏃讹紝杩欓噷閿佸悓涓€涓増鏈?          flutter-version: 3.47.9
+          flutter-version: 3.47.9
           channel: stable
           cache: true
 
-      - name: 鎷変緷璧?        run: flutter pub get
+      - name: Pub get
+        run: flutter pub get
 
-      - name: 缂栬瘧 iOS锛堜笉绛惧悕锛?        run: flutter build ios --release --no-codesign --dart-define=SENTRY_DSN=
+      - name: Build iOS (no codesign)
+        run: flutter build ios --release --no-codesign --dart-define=SENTRY_DSN=
 
-      - name: 鎵撳寘鎴?IPA
+      - name: Package IPA
         run: |
           set -e
           APP=$(find build/ios/iphoneos -maxdepth 1 -name "*.app" -print -quit)
@@ -38,11 +40,10 @@ jobs:
           rm -rf Payload comics-unsigned.ipa
           mkdir -p Payload
           cp -R "$APP" Payload/
-          # IPA 鏈川灏辨槸 Payload/Runner.app 鐨?zip
           zip -qry comics-unsigned.ipa Payload
           ls -lh comics-unsigned.ipa
 
-      - name: 涓婁紶浜х墿
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: comics-ipa
