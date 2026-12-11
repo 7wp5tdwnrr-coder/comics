@@ -1,4 +1,8 @@
-﻿# Build an unsigned iOS IPA on a macOS runner.
+# Build an unsigned iOS IPA on a macOS runner.
+#
+# GitHub retired the macOS 14 images on 2026-11-02, so macos-14 now fails
+# instantly with "The configuration 'macos-14-arm64-us-default' is not
+# supported". Use a current image: macos-15 / macos-26 / macos-latest.
 #
 # fork this repo to your own account, enable Actions, then:
 #   Actions -> build-ios-ipa -> Run workflow
@@ -13,7 +17,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 60
 
     steps:
@@ -25,6 +29,12 @@ jobs:
           flutter-version: 3.47.9
           channel: stable
           cache: true
+
+      - name: Show toolchain
+        run: |
+          flutter --version
+          xcodebuild -version
+          pod --version
 
       - name: Pub get
         run: flutter pub get
