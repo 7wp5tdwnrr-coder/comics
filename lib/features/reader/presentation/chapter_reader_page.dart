@@ -58,6 +58,18 @@ class ChapterReaderPage extends HookConsumerWidget {
       chapterId: chapterId,
     ));
     final chapter = ref.watch(provider);
+    final resolvedChapterName = chapter.when(
+      data: (data) => data.chapter.name.isNotEmpty
+          ? data.chapter.name
+          : chapterName,
+      loading: () => chapterName,
+      error: (_, _) => chapterName,
+    );
+    final nextChapterId = chapter.when(
+      data: (data) => data.chapter.next,
+      loading: () => '',
+      error: (_, _) => '',
+    );
     final chapterImages =
         useRef<({ChapterContentDto chapter, List<String> urls})?>(null);
     final settings = ref.watch(readerSettingsProvider);
@@ -104,7 +116,7 @@ class ChapterReaderPage extends HookConsumerWidget {
           author: comicAuthor,
         ),
         chapterId: chapterId,
-        chapterName: chapterName,
+        chapterName: resolvedChapterName,
         groupName: groupName,
         groupPathWord: groupPathWord,
         pageIndex: pageIndex,
@@ -195,6 +207,28 @@ class ChapterReaderPage extends HookConsumerWidget {
                     controlsVisible.value = !controlsVisible.value;
                   }
 
+                  void openNextChapter() {
+                    Navigator.of(context).pushReplacement(
+                      CupertinoPageRoute<void>(
+                        builder: (_) => ChapterReaderPage(
+                          comicId: comicId,
+                          comicName: comicName,
+                          comicCover: comicCover,
+                          comicAuthor: comicAuthor,
+                          groupName: groupName,
+                          groupPathWord: groupPathWord,
+                          chapterId: nextChapterId,
+                          chapterName: '',
+                          hasStripTheme: hasStripTheme,
+                        ),
+                      ),
+                    );
+                  }
+
+                  final requestNextChapter = nextChapterId.isEmpty
+                      ? null
+                      : openNextChapter;
+
                   return Stack(
                     children: [
                       Positioned.fill(
@@ -215,6 +249,7 @@ class ChapterReaderPage extends HookConsumerWidget {
                               },
                               onPageChanged: onPageChanged,
                               onToggleControls: toggleControls,
+                              onRequestNextChapter: requestNextChapter,
                             ),
                             ReaderMode.paged || ReaderMode.manga => PagedReader(
                               key: ValueKey((mode, showSpread)),
@@ -222,6 +257,7 @@ class ChapterReaderPage extends HookConsumerWidget {
                               initialPageIndex: restoredPageIndex,
                               onPageChanged: onPageChanged,
                               onToggleControls: toggleControls,
+                              onRequestNextChapter: requestNextChapter,
                               reverse: isManga,
                               showSpread: showSpread,
                             ),
@@ -275,7 +311,7 @@ class ChapterReaderPage extends HookConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         title: ReaderMenuLabel(
                           child: Text(
-                            '$comicName · $groupName · $chapterName',
+                            '$comicName · $groupName · $resolvedChapterName',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -394,6 +430,40 @@ class ReaderContentPane extends StatelessWidget {
   }
 }
 
+const pullNextChapterThreshold = 120.0;
+
+class NextChapterPullHint extends StatelessWidget {
+  const NextChapterPullHint({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 168,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              CupertinoIcons.chevron_up,
+              size: 18,
+              color: CupertinoColors.systemGrey,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '继续上拉进入下一话',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: CupertinoColors.systemGrey.resolveFrom(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class ContinuousReader extends HookWidget {
   const ContinuousReader({
     required this.images,
@@ -402,6 +472,7 @@ class ContinuousReader extends HookWidget {
     required this.onImagePositionChanged,
     required this.onPageChanged,
     required this.onToggleControls,
+    this.onRequestNextChapter,
     super.key,
   });
 
@@ -411,6 +482,7 @@ class ContinuousReader extends HookWidget {
   final ValueChanged<({int index, double fraction})> onImagePositionChanged;
   final ValueChanged<int> onPageChanged;
   final VoidCallback onToggleControls;
+  final VoidCallback? onRequestNextChapter;
 
   @override
   Widget build(BuildContext context) {
@@ -418,6 +490,8 @@ class ContinuousReader extends HookWidget {
     final scrollController = useMemoized(ItemScrollController.new);
     final pendingFraction = useRef(initialImageFraction);
     final lastReportedPage = useRef(initialPageIndex);
+    final pullOverscroll = useRef(0.0);
+    final pullConsumed = useRef(false);
 
     useEffect(() {
       void reportVisiblePage() {
@@ -425,6 +499,7 @@ class ContinuousReader extends HookWidget {
             positionsListener.itemPositions.value
                 .where(
                   (position) =>
+                      position.index < images.length &&
                       position.itemTrailingEdge > 0 &&
                       position.itemLeadingEdge < 1,
                 )
@@ -488,16 +563,54 @@ class ContinuousReader extends HookWidget {
           onToggleControls();
         }
       },
-      child: ScrollablePositionedList.builder(
-        padding: EdgeInsets.zero,
-        initialScrollIndex: initialPageIndex,
-        itemScrollController: scrollController,
-        itemPositionsListener: positionsListener,
-        itemCount: images.length,
-        itemBuilder: (context, index) => ChapterImage(
-          imageUrl: images[index],
-          onBuilt: () =>
-              preloadFollowing(context: context, images: images, index: index),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          final requestNext = onRequestNextChapter;
+          if (requestNext == null) {
+            return false;
+          }
+          if (notification is ScrollStartNotification) {
+            pullOverscroll.value = 0;
+            pullConsumed.value = false;
+          } else if (notification is ScrollUpdateNotification) {
+            if (notification.metrics.extentAfter > 0) {
+              pullOverscroll.value = 0;
+              pullConsumed.value = false;
+            }
+          } else if (notification is OverscrollNotification) {
+            if (notification.metrics.extentAfter > 0 ||
+                notification.overscroll <= 0) {
+              return false;
+            }
+            pullOverscroll.value += notification.overscroll;
+            if (!pullConsumed.value &&
+                pullOverscroll.value >= pullNextChapterThreshold) {
+              pullConsumed.value = true;
+              pullOverscroll.value = 0;
+              requestNext();
+            }
+          }
+          return false;
+        },
+        child: ScrollablePositionedList.builder(
+          padding: EdgeInsets.zero,
+          initialScrollIndex: initialPageIndex,
+          itemScrollController: scrollController,
+          itemPositionsListener: positionsListener,
+          itemCount: images.length + (onRequestNextChapter == null ? 0 : 1),
+          itemBuilder: (context, index) {
+            if (index >= images.length) {
+              return const NextChapterPullHint();
+            }
+            return ChapterImage(
+              imageUrl: images[index],
+              onBuilt: () => preloadFollowing(
+                context: context,
+                images: images,
+                index: index,
+              ),
+            );
+          },
         ),
       ),
     );
@@ -516,6 +629,7 @@ class PagedReader extends HookWidget {
     required this.onToggleControls,
     required this.reverse,
     required this.showSpread,
+    this.onRequestNextChapter,
     super.key,
   });
 
@@ -525,6 +639,7 @@ class PagedReader extends HookWidget {
   final VoidCallback onToggleControls;
   final bool reverse;
   final bool showSpread;
+  final VoidCallback? onRequestNextChapter;
 
   @override
   Widget build(BuildContext context) {
@@ -538,6 +653,10 @@ class PagedReader extends HookWidget {
       initialPage: initialSlot,
       keepPage: false,
     );
+    final reversed =
+        reverse != (Directionality.of(context) == TextDirection.rtl);
+    final pullOverscroll = useRef(0.0);
+    final pullConsumed = useRef(false);
 
     void moveToSlot({required int slot}) {
       if (pagingLocked.value ||
@@ -606,52 +725,83 @@ class PagedReader extends HookWidget {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTapUp: handleTap,
-      child: PageView.builder(
-        controller: pageController,
-        reverse: reverse != (Directionality.of(context) == TextDirection.rtl),
-        physics: pagingLocked.value
-            ? const NeverScrollableScrollPhysics()
-            : null,
-        itemCount: slotCount,
-        onPageChanged: (slot) {
-          if (slot == currentSlot.value) return;
-          currentSlot.value = slot;
-          final pageIndex = slot * pagesPerSlot;
-          onPageChanged(pageIndex);
-          preloadFollowing(context: context, images: images, index: pageIndex);
-        },
-        itemBuilder: (context, slot) {
-          final firstPage = slot * pagesPerSlot;
-          if (!showSpread) {
-            return ZoomableChapterImage(
-              imageUrl: images[firstPage],
-              onPagingLockChanged: setPagingLocked,
-            );
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          final requestNext = onRequestNextChapter;
+          if (requestNext == null ||
+              pullConsumed.value ||
+              currentSlot.value != slotCount - 1) {
+            return false;
           }
-
-          final secondPage = firstPage + 1;
-          return Directionality(
-            textDirection: reverse ? TextDirection.rtl : TextDirection.ltr,
-            child: FoldSplitView(
-              first: ZoomableChapterImage(
+          if (notification is ScrollUpdateNotification) {
+            pullOverscroll.value = 0;
+          } else if (notification is OverscrollNotification) {
+            final beyond = reversed
+                ? -notification.overscroll
+                : notification.overscroll;
+            if (beyond <= 0) {
+              return false;
+            }
+            pullOverscroll.value += beyond;
+            if (pullOverscroll.value >= pullNextChapterThreshold) {
+              pullConsumed.value = true;
+              pullOverscroll.value = 0;
+              requestNext();
+            }
+          }
+          return false;
+        },
+        child: PageView.builder(
+          controller: pageController,
+          reverse: reversed,
+          physics: pagingLocked.value
+              ? const NeverScrollableScrollPhysics()
+              : null,
+          itemCount: slotCount,
+          onPageChanged: (slot) {
+            if (slot == currentSlot.value) return;
+            currentSlot.value = slot;
+            final pageIndex = slot * pagesPerSlot;
+            onPageChanged(pageIndex);
+            preloadFollowing(
+              context: context,
+              images: images,
+              index: pageIndex,
+            );
+          },
+          itemBuilder: (context, slot) {
+            final firstPage = slot * pagesPerSlot;
+            if (!showSpread) {
+              return ZoomableChapterImage(
                 imageUrl: images[firstPage],
                 onPagingLockChanged: setPagingLocked,
+              );
+            }
+
+            final secondPage = firstPage + 1;
+            return Directionality(
+              textDirection: reverse ? TextDirection.rtl : TextDirection.ltr,
+              child: FoldSplitView(
+                first: ZoomableChapterImage(
+                  imageUrl: images[firstPage],
+                  onPagingLockChanged: setPagingLocked,
+                ),
+                second: secondPage < images.length
+                    ? ZoomableChapterImage(
+                        imageUrl: images[secondPage],
+                        onPagingLockChanged: setPagingLocked,
+                      )
+                    : const SizedBox.expand(),
+                unfoldedBuilder: (context, first, second) => Row(
+                  children: [
+                    Expanded(child: first),
+                    Expanded(child: second),
+                  ],
+                ),
               ),
-              second: secondPage < images.length
-                  ? ZoomableChapterImage(
-                      imageUrl: images[secondPage],
-                      onPagingLockChanged: setPagingLocked,
-                    )
-                  : const SizedBox.expand(),
-              unfoldedBuilder: (context, first, second) => Row(
-                children: [
-                  Expanded(child: first),
-                  Expanded(child: second),
-                ],
-              ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
