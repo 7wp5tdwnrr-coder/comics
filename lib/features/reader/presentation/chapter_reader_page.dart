@@ -573,9 +573,19 @@ class ContinuousReader extends HookWidget {
             pullOverscroll.value = 0;
             pullConsumed.value = false;
           } else if (notification is ScrollUpdateNotification) {
-            if (notification.metrics.extentAfter > 0) {
+            final metrics = notification.metrics;
+            final beyond = metrics.pixels - metrics.maxScrollExtent;
+            if (beyond <= 0) {
               pullOverscroll.value = 0;
               pullConsumed.value = false;
+            } else {
+              pullOverscroll.value = beyond;
+              if (!pullConsumed.value &&
+                  beyond >= pullNextChapterThreshold) {
+                pullConsumed.value = true;
+                pullOverscroll.value = 0;
+                requestNext();
+              }
             }
           } else if (notification is OverscrollNotification) {
             if (notification.metrics.extentAfter > 0 ||
@@ -734,7 +744,20 @@ class PagedReader extends HookWidget {
             return false;
           }
           if (notification is ScrollUpdateNotification) {
-            pullOverscroll.value = 0;
+            final metrics = notification.metrics;
+            final beyond = reversed
+                ? metrics.minScrollExtent - metrics.pixels
+                : metrics.pixels - metrics.maxScrollExtent;
+            if (beyond <= 0) {
+              pullOverscroll.value = 0;
+            } else {
+              pullOverscroll.value = beyond;
+              if (beyond >= pullNextChapterThreshold) {
+                pullConsumed.value = true;
+                pullOverscroll.value = 0;
+                requestNext();
+              }
+            }
           } else if (notification is OverscrollNotification) {
             final beyond = reversed
                 ? -notification.overscroll
