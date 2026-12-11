@@ -1,5 +1,54 @@
 # Changelog
 
+## [1.4.0](https://github.com/7wp5tdwnrr-coder/comics/compare/v1.3.0...v1.4.0) (2026-12-11)
+
+
+### Features
+
+* **browse:** preserve comic selection across fold postures ([8d3e951](https://github.com/7wp5tdwnrr-coder/comics/commit/8d3e951adbd7cfb438215d0e37a4faee9cf75743))
+* **browse:** 按列表实际宽度排列漫画卡片 ([75c6da5](https://github.com/7wp5tdwnrr-coder/comics/commit/75c6da59e7e01f01f72e360a3b6e754078933e1d))
+* **comic:** carry strip themes through chapter navigation ([363fb19](https://github.com/7wp5tdwnrr-coder/comics/commit/363fb19ab7e1751a4658960f4414da866eb23a4a))
+* **detail:** 为半折屏的漫画简介留出空间 ([9068cb2](https://github.com/7wp5tdwnrr-coder/comics/commit/9068cb2a2affba8d92b6b28aa7c2bd12ade49ca5))
+* **discovery:** adapt home recommendations to Duo panes ([fb325dc](https://github.com/7wp5tdwnrr-coder/comics/commit/fb325dc22f30d7f9a9d018e64fe3806bdc3cc1ad))
+* **reader:** display long chapters in a continuous single pane ([bda3a8f](https://github.com/7wp5tdwnrr-coder/comics/commit/bda3a8f07de3b7ff4d0129ed6bcaccf72660615d))
+* **reader:** fill the screen and overlay controls on center tap ([8a96420](https://github.com/7wp5tdwnrr-coder/comics/commit/8a96420130d37f6f10f3aabb0e50023467318a07))
+* **reader:** show iPhone Duo page spreads ([90696cf](https://github.com/7wp5tdwnrr-coder/comics/commit/90696cf737032f818167bf954dccbeda3e75f4ac))
+* **reader:** 末页继续上拉跳到下一话 ([4322dca](https://github.com/7wp5tdwnrr-coder/comics/commit/4322dcac053dfd9414e665739d31824718273c0b))
+* **reader:** 末页继续上拉跳到下一话 ([4f695ab](https://github.com/7wp5tdwnrr-coder/comics/commit/4f695ab14c1fa8b9ad321af95fe5e61a1685e3a8))
+* **reader:** 末页继续上拉跳到下一话 ([a803837](https://github.com/7wp5tdwnrr-coder/comics/commit/a803837dffc816571e82a6069233bb8235256fe6))
+* **reader:** 末页继续上拉跳到下一话 ([af5753c](https://github.com/7wp5tdwnrr-coder/comics/commit/af5753c15bd67d0f4736b04c7a525dbedb7f79cf))
+* **reader:** 末页继续上拉跳到下一话 ([7124d38](https://github.com/7wp5tdwnrr-coder/comics/commit/7124d3806065d61ee40d17db0c7c97d69da5510b))
+* **reader:** 末页继续上拉跳到下一话 ([16e3918](https://github.com/7wp5tdwnrr-coder/comics/commit/16e3918d160909a99dc59f13c33673acbd8cca12))
+* **reader:** 末页继续上拉跳到下一话 ([6c920d4](https://github.com/7wp5tdwnrr-coder/comics/commit/6c920d46535b1647073be21febfa35a4ecb51b84))
+* **reader:** 末页继续上拉跳到下一话 ([d0081c6](https://github.com/7wp5tdwnrr-coder/comics/commit/d0081c677c7afa2556e8ec803db499763fc9c556))
+* **reader:** 末页继续上拉跳到下一话 ([a9b5b84](https://github.com/7wp5tdwnrr-coder/comics/commit/a9b5b84e94567623474f330e362d2c6933f8c1d2))
+* **reader:** 末页继续上拉跳到下一话 ([dae33b1](https://github.com/7wp5tdwnrr-coder/comics/commit/dae33b120f42ed229b2173ee40ecfe3a7806de1a))
+* **reader:** 末页继续上拉跳到下一话 ([c11bac2](https://github.com/7wp5tdwnrr-coder/comics/commit/c11bac26a6dfbd4153eec791c3f7163c3c18c80c))
+* **reader:** 末页继续上拉跳到下一话 ([57ab6c7](https://github.com/7wp5tdwnrr-coder/comics/commit/57ab6c7d167b22b1869d40ebbd39d603a7a722b7))
+* **reader:** 末页继续上拉跳到下一话 ([146d15b](https://github.com/7wp5tdwnrr-coder/comics/commit/146d15b9e38e03bb2f41cd7f76f04b76eb97c53f))
+* **reader:** 末页继续上拉跳到下一话 ([db3dcdb](https://github.com/7wp5tdwnrr-coder/comics/commit/db3dcdbef5d003070406a7cc97c7f1eb9a78e2b5))
+* support iPhone Duo layouts and Marionette debugging ([a21b55c](https://github.com/7wp5tdwnrr-coder/comics/commit/a21b55c788953430bf8baef20c1432a1df8d2730))
+
+
+### Bug Fixes
+
+* **browse:** keep cover captions legible over light artwork ([4b028eb](https://github.com/7wp5tdwnrr-coder/comics/commit/4b028eba9e5f3921d85e6a2cfcd624bdb50adda2))
+* **browse:** let short panes scroll through content states ([5d11e5c](https://github.com/7wp5tdwnrr-coder/comics/commit/5d11e5c24920c3737b64935771da8e8430b34838))
+* **browse:** 支持外屏详情侧滑返回并验证书架选书 ([8fe35e0](https://github.com/7wp5tdwnrr-coder/comics/commit/8fe35e0dc925396eb78410588c335e8ec6c3b1ed))
+* **ci:** use conventional Dependabot commit messages ([6f4f440](https://github.com/7wp5tdwnrr-coder/comics/commit/6f4f44079dc85abeb01818b50f1d4e53ae6b635f))
+* **ci:** use conventional Dependabot commit messages ([738f9f0](https://github.com/7wp5tdwnrr-coder/comics/commit/738f9f0703fc345e3e857b0d543340c210d6db25))
+* **deps:** bump cached_network_image from 4.0.7 to 4.1.1 ([5979e71](https://github.com/7wp5tdwnrr-coder/comics/commit/5979e7166a249717e94971bb32023322ff74f0d7))
+* **deps:** bump cached_network_image from 4.0.7 to 4.1.1 ([1c449e0](https://github.com/7wp5tdwnrr-coder/comics/commit/1c449e0c07f486f57c14eb84edc05e8e25f79c0d))
+* **navigation:** 选中漫画时为详情操作让出标签栏空间 ([1a358df](https://github.com/7wp5tdwnrr-coder/comics/commit/1a358dfa2849d2ad0c3304f49cabdd6a2f9fb1d8))
+* **reader:** inset floating menu buttons inside the active pane ([b079aa1](https://github.com/7wp5tdwnrr-coder/comics/commit/b079aa1f2f11c1ba178d030d1aea4382146a3a3c))
+* **reader:** lower the menu and give labels a contrasting background ([047174e](https://github.com/7wp5tdwnrr-coder/comics/commit/047174ef2a84f996f4412eda4d4bf0474e542742))
+* **reader:** preserve fold position and spread paging locks ([fa450d0](https://github.com/7wp5tdwnrr-coder/comics/commit/fa450d034189bb5261f02477cc246b52f0dc40fd))
+
+
+### Performance Improvements
+
+* **reader:** reuse chapter image order across rebuilds ([44db2ee](https://github.com/7wp5tdwnrr-coder/comics/commit/44db2eebb1a98d95c334041f6d01fa4c34f9bdc6))
+
 ## [1.3.0](https://github.com/halifox/comics/compare/v1.2.0...v1.3.0) (2026-10-15)
 
 
