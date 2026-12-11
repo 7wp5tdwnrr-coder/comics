@@ -1,0 +1,58 @@
+# 在 GitHub 的 macOS runner 上打出未签名 IPA
+#
+# 用法：
+#   1. fork 这个仓库到你自己的账号（Actions 不能跑在别人的仓库里）
+#   2. 把本文件放到 fork 的 .github/workflows/ 下
+#   3. Actions 页面点 "build-ios-ipa" → Run workflow
+#   4. 跑完在 Artifacts 里下载 comics-unsigned.ipa
+#
+# 产物是「未签名」的 IPA，安装时需要用自己的证书签一遍：
+#   - Windows/Mac 用 Sideloadly（免费 Apple ID 签，7 天有效）
+#   - iOS 17.0 及以下还可以用 TrollStore 直接装，不过期
+name: build-ios-ipa
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    # macOS 14 = Xcode 15.x；Flutter 3.47.9 在这套组合上是验证过的
+    runs-on: macos-14
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          # 不能升到 3.50.x：仓库的 Gradle 9.1.0 低于它对 Android 的要求；
+          # 而 iOS 侧跟这个无关，但为了和已交付的 APK 保持同一份 Dart 运行时，这里锁同一个版本
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+
+      - name: 拉依赖
+        run: flutter pub get
+
+      - name: 编译 iOS（不签名）
+        run: flutter build ios --release --no-codesign --dart-define=SENTRY_DSN=
+
+      - name: 打包成 IPA
+        run: |
+          set -e
+          APP=$(find build/ios/iphoneos -maxdepth 1 -name "*.app" -print -quit)
+          echo "app = $APP"
+          rm -rf Payload comics-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          # IPA 本质就是 Payload/Runner.app 的 zip
+          zip -qry comics-unsigned.ipa Payload
+          ls -lh comics-unsigned.ipa
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: comics-ipa
+          path: comics-unsigned.ipa
+          retention-days: 14
